@@ -22,7 +22,7 @@ class Lexeme:
         return hash((self.stem, self.lemma, self.pos, self.tag, self.suffix))
 
 
-class WordAnalyzer:
+class InflectAnalyzer:
     def __init__(self, explain_lang='en'):
         self.lang = explain_lang
         self.nlp = spacy.load("en_core_web_sm")
@@ -88,10 +88,10 @@ class WordAnalyzer:
 
     def explain_tag(self, term: str):
         if self.lang == "ru":
-            return tags_translation_ru[term]
+            return tags_translation_ru.get(term)
         return spacy.explain(term)
 
     def explain_pos(self, term: str):
         if self.lang == "ru":
-            return pos_translation_ru[term]
+            return pos_translation_ru.get(term)
         return spacy.explain(term)

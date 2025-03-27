@@ -1,0 +1,211 @@
+{% load bootstrap5 %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}LexiGramm{% endblock %}</title>
+    {% bootstrap_css %}
+    <style>
+        html, body {
+            height: 120%;
+        }
+        body {
+            background-color: #f8f9fa;
+            overflow: scroll; /* Принудительная прокрутка */
+        }
+        .logo {
+            background-color: #fff;
+            padding: 15px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .nav-bar {
+            display: flex;
+            justify-content: center;
+            background-color: #fff;
+            padding: 10px;
+            border-bottom: 2px solid #ddd;
+        }
+        .nav-bar a {
+            text-decoration: none;
+            padding: 10px 20px;
+            color: #333;
+            font-weight: 500;
+        }
+        .nav-bar a:hover {
+            color: #007bff;
+        }
+        .container {
+            max-width: 900px;
+            margin-top: 20px;
+        }
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        span.word {
+            cursor: pointer;
+            transition: color 0.3s; /* Анимируем только изменение цвета */
+        }
+
+        span.word:hover {
+            color: #007bff; /* Меняем цвет текста при наведении */
+        }
+
+        span.current {
+            font-style: italic;
+            color: orange;
+        }
+
+        span.document-title {
+            cursor: pointer;  /* Меняем курсор на руку */
+        }
+    
+        span.document-title:hover {
+            color: #0d6efd; /* Основной синий цвет Bootstrap */
+        }
+
+        span.document-title {
+            transition: color 0.15s ease-in-out; /* Плавное изменение цвета */
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar bg-dark border-bottom border-body" data-bs-theme="dark">
+        <div class="container-fluid">
+            <div></div>
+            <a class="navbar-brand d-flex align-items-center" href="{% block indexurl %}{% url 'index' %}{% endblock %}">
+                <img src="{% static 'icons/bootstrap-logo.svg' %}" alt="Logo" width="30" height="24" class="d-inline-block align-text-top">
+                LexiGramm
+            </a>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#instructionModal">
+                ?
+            </button>
+        </div>
+    </nav>
+
+    <nav class="navbar navbar-expand-lg bg-body-tertiary" style="background-color: #e3f2fd;">
+        {% block navigation %}
+        <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
+            <div class="navbar-nav">
+              <!-- <a class="nav-link active" aria-current="page" href="#">Home</a> -->
+              <a class="nav-link" href="{% url 'index' %}">Словоформы</a>
+              <a class="nav-link" href="{% url 'corpus-search' %}">Корпус</a>
+              <!-- <a class="nav-link disabled" aria-disabled="true">Disabled</a> -->
+            </div>
+        </div>
+        {% endblock %}
+        
+        {% block buttons %}{% endblock %}
+    </nav>
+
+    <!-- Modals -->
+    {% block modals %}{% endblock %}
+    
+    <!-- Модальное окно с инструкцией -->
+    {% block instruction %}
+    <div class="modal fade" id="instructionModal" tabindex="-1" aria-labelledby="instructionModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="instructionModalLabel">Инструкция LexiGramm</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Навигационные табы -->
+                    <ul class="nav nav-tabs mb-3" id="instructionTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="general-tab" data-bs-toggle="tab" data-bs-target="#general" type="button" role="tab">Общее</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="corpus-tab" data-bs-toggle="tab" data-bs-target="#corpus" type="button" role="tab">Корпус</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="generate-tab" data-bs-toggle="tab" data-bs-target="#generate" type="button" role="tab">Генерация</button>
+                        </li>
+                    </ul>
+
+                    <!-- Содержимое табов -->
+                    <div class="tab-content" id="instructionTabContent">
+                        <!-- Общая инструкция -->
+                        <div class="tab-pane fade show active" id="general" role="tabpanel">
+                            <h5>Основные функции</h5>
+                            <ul class="list-group list-group-flush mb-3">
+                                <li class="list-group-item">1. Используйте логотип для возврата на главную</li>
+                                <li class="list-group-item">2. Навигация через верхнее меню</li>
+                                <li class="list-group-item">3. Работа с документами в карточках</li>
+                            </ul>
+                        </div>
+
+                        <!-- Инструкция по корпусу -->
+                        <div class="tab-pane fade" id="corpus" role="tabpanel">
+                            <h5>Работа с корпусом</h5>
+                            <div class="accordion" id="corpusAccordion">
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#searchHelp">
+                                            Поиск по корпусу
+                                        </button>
+                                    </h2>
+                                    <div id="searchHelp" class="accordion-collapse collapse show">
+                                        <div class="accordion-body">
+                                            <ol>
+                                                <li>Введите слово в поисковую строку</li>
+                                                <li>Нажмите "Найти"</li>
+                                                <li>Кликните на слово для деталей</li>
+                                            </ol>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#contextHelp">
+                                            Просмотр контекста
+                                        </button>
+                                    </h2>
+                                    <div id="contextHelp" class="accordion-collapse collapse">
+                                        <div class="accordion-body">
+                                            <p>Каждое слово в результатах кликабельно и показывает морфологическую информацию.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Инструкция по генерации -->
+                        <div class="tab-pane fade" id="generate" role="tabpanel">
+                            <h5>Генерация словоформ</h5>
+                            <div class="alert alert-info">
+                                <h6><i class="bi bi-lightbulb"></i> Быстрые шаги:</h6>
+                                <ol>
+                                    <li>Введите базовую форму слова</li>
+                                    <li>Выберите часть речи</li>
+                                    <li>Укажите нужные характеристики</li>
+                                    <li>Нажмите "Сгенерировать"</li>
+                                </ol>
+                            </div>
+                            <p class="text-muted"><small>Доступные формы зависят от выбранной части речи.</small></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Понятно</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endblock %}
+    
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    {% bootstrap_javascript %}
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

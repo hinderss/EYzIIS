@@ -1,0 +1,12 @@
+{% extends "corpus_base.html" %}
+{% load bootstrap5 %}
+{% load static %}
+
+{% block content %}
+  <h2>Добавить новый текст</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% bootstrap_form form %}
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+  </form>
+{% endblock %}

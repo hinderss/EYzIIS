@@ -1,3 +1,5 @@
-from .alalyzer import WordAnalyzer
+from .alalyzer import InflectAnalyzer
+from .text_analyzer import TextAnalyzer
 
-analyzer = WordAnalyzer(explain_lang='ru')
+analyzer = InflectAnalyzer(explain_lang='ru')
+text_analyzer = TextAnalyzer()

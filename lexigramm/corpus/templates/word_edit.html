@@ -1,0 +1,12 @@
+{% extends "corpus_base.html" %}
+{% load bootstrap5 %}
+{% load static %}
+
+{% block content %}
+  <h2>Редактирование слова: {{ word.word }}</h2>
+  <form method="post">
+    {% csrf_token %}
+    {% bootstrap_form form %}
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+  </form>
+{% endblock %}

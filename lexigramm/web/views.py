@@ -3,9 +3,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .forms import WordForm, SearchForm
-from .models import UploadedFile, Word
-from .utils import extract_text_from_docx, extract_text_with_styles, analyze_text
+from web.forms import WordForm, SearchForm
+from web.models import UploadedFile, Word
+from web.utils import extract_text_from_docx, extract_text_with_styles, analyze_text
 from alalyzer import analyzer
 
 

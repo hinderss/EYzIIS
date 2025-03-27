@@ -1,0 +1,223 @@
+{% extends "corpus_base.html" %}
+{% load bootstrap5 %}
+{% load static %}
+
+{% block content %}
+    {% if not query %}
+    <div class="card text-center">
+        <div class="card-body">
+            <h5 class="card-title"><img src="{% static 'icons/bootstrap-logo.svg' %}" alt="Logo" width="30" height="24" class="d-inline-block align-text-top">LexiGramm</h5>
+            <p class="card-text">
+                Это приложение представляет собой лингвистический <b>корпус</b> — <br>
+                структурированную коллекцию текстов с морфологической и <br>
+                метаданной разметкой, которая позволяет анализировать языковые<br>
+                закономерности, частотность словоупотреблений и грамматические<br>
+                характеристики. Корпус поддерживает загрузку документов в различных форматах,<br>
+                автоматическую лемматизацию, что делает его удобным инструментом для лингвистических<br>
+                исследований, обработки естественного языка и образовательных целей.
+            </p>
+            <a href="#upload" class="btn btn-primary">Начать работу</a>
+        </div>
+    </div>
+    <br>
+    {% endif %}
+
+    <!-- Форма поиска -->
+    <div class="card p-4" id="upload">
+        <h4 class="mb-3">Поиск в корпусе</h4>
+        <form action="{% url 'corpus-search' %}" method="get">
+            {% bootstrap_form form %}
+            <button type="submit" class="btn btn-primary">Найти</button>
+        </form>
+    </div>
+
+    <!-- Результаты поиска -->
+    {% if query %}
+        <br>
+        <h4 align="center">Конкоданс для "{{ query }}"</h4>
+        <br>
+        {% if results %}
+            {% for result in results %}
+            <div class="card">
+                <h5 class="card-header" style="cursor: pointer;">
+                    {{ result.span|safe }}
+                </h5>
+                <div class="card-body">
+                    {% for sentence in result.sentences %}
+                        <div class="alert alert-light" role="alert">
+                            <p>{{ sentence|safe }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <br>
+            {% endfor %}
+        {% else %}
+        <p align="center">Ничего не найдено.</p>
+        {% endif %}
+    {% endif %}
+
+    <!-- Пагинация -->
+    {% if is_paginated %}
+    <nav aria-label="Page navigation">
+        <ul class="pagination justify-content-center mt-4">
+            {% for num in page_obj.paginator.page_range %}
+                {% if num == 1 or num == page_obj.paginator.num_pages or num >= page_obj.number|add:-2 and num <= page_obj.number|add:2 %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active" aria-current="page">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="?q={{ query }}&page={{ num }}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                {% elif num == page_obj.number|add:-3 or num == page_obj.number|add:3 %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+        <div class="text-center text-muted small mt-2">
+            Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+        </div>
+    </nav>
+    {% endif %}
+
+
+    <!-- Модальное окно для морфологических характеристик -->
+    <div class="modal fade" id="morphModal" tabindex="-1" aria-labelledby="morphModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="morphModalLabel">Морфологические характеристики</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body" id="morphModalBody">
+                <!-- Сюда будут загружаться данные -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для информации о тексте -->
+    <div class="modal fade" id="textInfoModal" tabindex="-1" aria-labelledby="textInfoModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="textInfoModalLabel">Информация о тексте</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body" id="textInfoModalBody">
+                    <!-- Сюда будут загружаться данные -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // Обработчик для морфологических характеристик
+    const wordSpans = document.querySelectorAll('span.word');
+    wordSpans.forEach(span => {
+      span.addEventListener('click', function () {
+        const wordId = this.getAttribute('data-id');
+        
+        // Show loading state
+        document.getElementById('morphModalBody').innerHTML = '<p>Загрузка данных...</p>';
+        const modal = new bootstrap.Modal(document.getElementById('morphModal'));
+        modal.show();
+        
+        // Fetch word data via AJAX
+        fetch(`/corpus/api/word/${wordId}/`)
+          .then(response => {
+            if (!response.ok) {
+              throw new Error('Ошибка сети');
+            }
+            return response.json();
+          })
+          .then(data => {
+            document.getElementById('morphModalBody').innerHTML = `
+              <p><strong>Слово:</strong> ${data.word}</p>
+              <p><strong>Лемма:</strong> ${data.lemma}</p>
+              <p><strong>Часть речи:</strong> ${data.pos}</p>
+              <p><strong>Тег:</strong> ${data.tag}</p>
+              <p><strong>Суффикс:</strong> ${data.suffix}</p>
+              <p><strong>Основа:</strong> ${data.stem}</p>
+              <p><strong>Частота (количество употреблений словоформы в корпусе):</strong> ${data.abs_freq}</p>
+              <p><strong>Относительная частота (на 1 миллион слов):</strong> ${data.rel_freq}</p>
+              <p><a href="${data.edit_url}" class="btn btn-primary">Редактировать слово</a></p>
+            `;
+          })
+          .catch(error => {
+            document.getElementById('morphModalBody').innerHTML = `
+              <div class="alert alert-danger">
+                Ошибка при загрузке данных: ${error.message}
+              </div>
+            `;
+          });
+      });
+    });
+
+    // Обработчик для информации о тексте
+    const documentTitles = document.querySelectorAll('h5.card-header');
+    documentTitles.forEach(title => {
+      title.addEventListener('click', function () {
+        // Находим ближайший span с классом document-title внутри заголовка
+        const span = this.querySelector('span.document-title');
+        if (span) {
+          const title = span.getAttribute('data-title');
+          const genre = span.getAttribute('data-genre');
+          const subgenre = span.getAttribute('data-subgenre');
+          const year = span.getAttribute('data-year');
+          const source = span.getAttribute('data-source');
+          const author = span.getAttribute('data-author');
+          const pub_info = span.getAttribute('data-pub-info');
+          const words = span.getAttribute('data-words');
+          const sentences = span.getAttribute('data-sentences');
+
+          document.getElementById('textInfoModalBody').innerHTML = `
+            <p><strong>Название:</strong> ${title}</p>
+            <p><strong>Автор:</strong> ${author || 'Не указан'}</p>
+            <p><strong>Жанр:</strong> ${genre}</p>
+            <p><strong>Поджанр:</strong> ${subgenre}</p>
+            <p><strong>Слов:</strong> ${words}</p>
+            <p><strong>Предложений:</strong> ${sentences}</p>
+            <p><strong>Год:</strong> ${year}</p>
+            <p><strong>Информация о публикации:</strong> ${pub_info}</p>
+            <p><strong>Источник:</strong> ${source}</p>
+          `;
+
+          const modal = new bootstrap.Modal(document.getElementById('textInfoModal'));
+          modal.show();
+        }
+      });
+    });
+
+    // Highlight search query
+    let query = "{{ query|escapejs }}".toLowerCase().trim();
+    if (!query) return;
+
+    let queryWords = query.split(/\s+/);
+    let spans = Array.from(document.querySelectorAll(".word"));
+    let words = spans.map(span => span.textContent.toLowerCase().replace(/[.,!?;:"'()]/g, ""));
+
+    for (let i = 0; i <= words.length - queryWords.length; i++) {
+      if (queryWords.every((word, j) => words[i + j] === word)) {
+        for (let j = 0; j < queryWords.length; j++) {
+          spans[i + j].classList.add("current");
+        }
+      }
+    }
+  });
+</script>
+{% endblock %}
