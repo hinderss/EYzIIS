@@ -22,4 +22,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("wordform/", include("web.urls")),
     path("corpus/", include("corpus.urls")),
+    path("syntax/", include("syntax.urls")),
 ]

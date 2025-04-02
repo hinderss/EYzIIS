@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% load bootstrap5 %}
+
+{% block indexurl %}{% url 'syntax_index' %}{% endblock %}
+
+{% block buttons %}
+<div class="container-fluid">
+    {% block name %}{% endblock %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup" aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    
+    <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
+        {% block filebar %}{% endblock %}
+        <div class="navbar-nav ms-auto">
+            <div style="margin-left: 20px;">
+                <!-- <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#staticBackdrop1">
+                    Поиск
+                </button> -->
+            </div>
+            <div style="margin-left: 20px;">
+                <!-- <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#staticBackdrop">
+                    Сгенерировать словоформу
+                </button> -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modal -->
+<div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="staticBackdropLabel">Сгенерировать словоформу</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{% url 'syntax_generate_wordform' %}">
+                    {% csrf_token %}
+                    {% bootstrap_form form %}
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                        <button type="submit" class="btn btn-primary">Сгенерировать</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="staticBackdrop1" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="staticBackdropLabel">Поиск</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{% url 'syntax_search_wordform' %}">
+                    {% csrf_token %}
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                        <button type="submit" class="btn btn-primary">Найти</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<!-- Модальное окно с инструкцией -->
+{% block instruction %}
+<div class="modal fade" id="instructionModal" tabindex="-1" aria-labelledby="instructionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="instructionModalLabel">Инструкция LexiGramm</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Навигационные табы -->
+                <ul class="nav nav-tabs mb-3" id="instructionTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="general-tab" data-bs-toggle="tab" data-bs-target="#general" type="button" role="tab">Общее</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="corpus-tab" data-bs-toggle="tab" data-bs-target="#corpus" type="button" role="tab">Корпус</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="generate-tab" data-bs-toggle="tab" data-bs-target="#generate" type="button" role="tab">Генерация</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="syntax-tab" data-bs-toggle="tab" data-bs-target="#syntax" type="button" role="tab">Синтаксический анализ</button>
+                    </li>
+                </ul>
+
+                <!-- Содержимое табов -->
+                <div class="tab-content" id="instructionTabContent">
+                    <!-- Общая инструкция -->
+                    <div class="tab-pane fade show active" id="general" role="tabpanel">
+                        <h5>Основные функции</h5>
+                        <ul class="list-group list-group-flush mb-3">
+                            <li class="list-group-item">1. Используйте логотип для возврата на главную</li>
+                            <li class="list-group-item">2. Навигация через верхнее меню</li>
+                            <li class="list-group-item">3. Работа с документами в карточках</li>
+                        </ul>
+                    </div>
+
+                    <!-- Инструкция по корпусу -->
+                    <div class="tab-pane fade" id="corpus" role="tabpanel">
+                        <h5>Работа с корпусом</h5>
+                        <div class="accordion" id="corpusAccordion">
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#searchHelp">
+                                        Поиск по корпусу
+                                    </button>
+                                </h2>
+                                <div id="searchHelp" class="accordion-collapse collapse show">
+                                    <div class="accordion-body">
+                                        <ol>
+                                            <li>Введите слово в поисковую строку</li>
+                                            <li>Нажмите "Найти"</li>
+                                            <li>Кликните на слово для деталей</li>
+                                        </ol>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#contextHelp">
+                                        Просмотр контекста
+                                    </button>
+                                </h2>
+                                <div id="contextHelp" class="accordion-collapse collapse">
+                                    <div class="accordion-body">
+                                        <p>Каждое слово в результатах кликабельно и показывает морфологическую информацию.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Инструкция по генерации -->
+                    <div class="tab-pane fade" id="generate" role="tabpanel">
+                        <h5>Генерация словоформ</h5>
+                        <div class="alert alert-info">
+                            <h6><i class="bi bi-lightbulb"></i> Быстрые шаги:</h6>
+                            <ol>
+                                <li>Введите базовую форму слова</li>
+                                <li>Выберите часть речи</li>
+                                <li>Укажите нужные характеристики</li>
+                                <li>Нажмите "Сгенерировать"</li>
+                            </ol>
+                        </div>
+                        <p class="text-muted"><small>Доступные формы зависят от выбранной части речи.</small></p>
+                    </div>
+
+                    <!-- Инструкция по синтаксическому анализу -->
+                    <div class="tab-pane fade" id="syntax" role="tabpanel">
+                        <h5>Синтаксический анализ текста</h5>
+                        <div class="alert alert-info">
+                            <h6><i class="bi bi-diagram-3"></i> Как работать с синтаксическим анализом:</h6>
+                            <ol>
+                                <li>Загрузите текстовый файл через интерфейс</li>
+                                <li>Система автоматически выполнит синтаксический разбор</li>
+                                <li>Просмотрите общие результаты анализа</li>
+                                <li>Кликните на любое предложение для просмотра дерева зависимостей</li>
+                            </ol>
+                        </div>
+                        <div class="accordion" id="syntaxAccordion">
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#treeHelp">
+                                        Дерево зависимостей
+                                    </button>
+                                </h2>
+                                <div id="treeHelp" class="accordion-collapse collapse show">
+                                    <div class="accordion-body">
+                                        <p>Дерево зависимостей визуализирует синтаксические отношения между словами в предложении:</p>
+                                        <ul>
+                                            <li><strong>Подлежащее</strong></li>
+                                            <li><strong>Сказуемое</strong> </li>
+                                            <li><strong>Дополнение</strong></li>
+                                            <li><strong>Предлог</strong></li>
+                                            <li><strong>И т.д.</strong></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Понятно</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const partOfSpeechSelect = document.getElementById("id_part_of_speech");
+        const featureSelect = document.getElementById("id_feature");
+    
+        const features = {
+            'VERB': [
+                { value: 'VBD', text: 'Прошедшее время' },
+                { value: 'VBZ', text: '3-е лицо единственного числа настоящего времени' },
+                { value: 'VBG', text: 'Герундий/причастие настоящего времени' },
+                { value: 'VBN', text: 'Причастие прошедшего времени' },
+                { value: 'VB', text: 'Базовая форма' },
+            ],
+            'NOUN': [
+                { value: 'NN', text: 'Единственное число' },
+                { value: 'NNS', text: 'Множественное число' },
+                { value: 'NNP', text: 'Имя собственное, единственное число' },
+                { value: 'NNPS', text: 'Имя собственное, множественное число' },
+            ],
+            'ADJ': [
+                { value: 'JJ', text: 'Прилагательное' },
+                { value: 'JJR', text: 'Сравнительная степень' },
+                { value: 'JJS', text: 'Превосходная степень' },
+            ],
+            'ADV': [
+                { value: 'RB', text: 'Наречие' },
+                { value: 'RBR', text: 'Сравнительная степень' },
+                { value: 'RBS', text: 'Превосходная степень' },
+            ],
+        };
+    
+        partOfSpeechSelect.addEventListener("change", function() {
+            const selectedPart = this.value;
+            featureSelect.innerHTML = "";
+    
+            if (features[selectedPart]) {
+                features[selectedPart].forEach(feature => {
+                    const option = document.createElement("option");
+                    option.value = feature.value;
+                    option.text = feature.text;
+                    featureSelect.add(option);
+                });
+            }
+        });
+    
+        partOfSpeechSelect.dispatchEvent(new Event("change"));
+    });
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const partOfSpeechSelect = document.getElementById("id_pos");
+        const featureSelect = document.getElementById("id_tag");
+    
+        const features = {
+            'VERB': [
+                { value: "", text: '' },
+                { value: 'VBD', text: 'Прошедшее время' },
+                { value: 'VBZ', text: '3-е лицо единственного числа настоящего времени' },
+                { value: 'VBG', text: 'Герундий/причастие настоящего времени' },
+                { value: 'VBN', text: 'Причастие прошедшего времени' },
+                { value: 'VB', text: 'Базовая форма' },
+            ],
+            'NOUN': [
+                { value: "", text: '' },
+                { value: 'NN', text: 'Единственное число' },
+                { value: 'NNS', text: 'Множественное число' },
+                { value: 'NNP', text: 'Имя собственное, единственное число' },
+                { value: 'NNPS', text: 'Имя собственное, множественное число' },
+            ],
+            'ADJ': [
+                { value: "", text: '' },
+                { value: 'JJ', text: 'Прилагательное' },
+                { value: 'JJR', text: 'Сравнительная степень' },
+                { value: 'JJS', text: 'Превосходная степень' },
+            ],
+            'ADV': [
+                { value: "", text: '' },
+                { value: 'RB', text: 'Наречие' },
+                { value: 'RBR', text: 'Сравнительная степень' },
+                { value: 'RBS', text: 'Превосходная степень' },
+            ],
+        };
+    
+        partOfSpeechSelect.addEventListener("change", function() {
+            const selectedPart = this.value;
+            featureSelect.innerHTML = "";
+    
+            if (features[selectedPart]) {
+                features[selectedPart].forEach(feature => {
+                    const option = document.createElement("option");
+                    option.value = feature.value;
+                    option.text = feature.text;
+                    featureSelect.add(option);
+                });
+            }
+        });
+    
+        partOfSpeechSelect.dispatchEvent(new Event("change"));
+    });
+</script>
+{% endblock %}

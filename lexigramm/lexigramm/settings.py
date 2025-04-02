@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'web',
     'alalyzer',
     'corpus',
+    'syntax',
 ]
 
 MIDDLEWARE = [

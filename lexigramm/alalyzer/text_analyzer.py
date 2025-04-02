@@ -26,4 +26,3 @@ if __name__ == "__main__":
     for i in x:
         print(i)
     l = list(x)
-    pass

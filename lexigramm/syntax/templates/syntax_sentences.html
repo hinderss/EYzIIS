@@ -1,0 +1,148 @@
+{% extends "syntax_web_base.html" %}
+
+{% block content %}
+<div class="card p-4">
+    {% block header %}{% endblock %}
+    <div class="mt-4">
+        {% if sentences %}
+            {% for sentence in sentences %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="alert alert-light" role="alert">
+                            <p class="mt-2">
+                                {% for word in sentence.words %}
+                                    {{ word.span }}
+                                {% endfor %}
+                            </p>
+                            <details>
+                                <summary class="text-primary" style="cursor: pointer;">Синтаксическое дерево зависимостей</summary>
+                                <div class="text-break overflow-auto">
+                                    {{ sentence.span }}
+                                </div>
+                            </details>                            
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="card-body text-center">
+                <p class="text-muted">Нет данных</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+
+<!-- Morphological Info Modal -->
+<div class="modal fade" id="morphModal" tabindex="-1" aria-labelledby="morphModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="morphModalLabel">Морфологическая информация</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="morphModalBody">
+                <p>Загрузка данных...</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Text Info Modal (if needed) -->
+<div class="modal fade" id="textInfoModal" tabindex="-1" aria-labelledby="textInfoModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="textInfoModalLabel">Информация о тексте</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="textInfoModalBody">
+                <!-- Content will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Word click handler for morphological information
+    const wordSpans = document.querySelectorAll('span.word');
+    wordSpans.forEach(span => {
+        span.addEventListener('click', function () {
+            const wordId = this.getAttribute('data-id');
+            
+            // Show loading state
+            document.getElementById('morphModalBody').innerHTML = '<p>Загрузка данных...</p>';
+            const modal = new bootstrap.Modal(document.getElementById('morphModal'));
+            modal.show();
+            
+            // Fetch word data via AJAX
+            fetch(`/syntax/api/word/${wordId}/`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Ошибка сети');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    document.getElementById('morphModalBody').innerHTML = `
+                        <p><strong>Слово:</strong> ${data.word || '—'}</p>
+                        <p><strong>Синтаксическая роль:</strong> 
+                            <span class="badge rounded-pill text-bg-primary">${data.dep || '—'}</span>
+                        </p>
+                        <p><strong>Лемма:</strong> ${data.lemma || '—'}</p>
+                        <p><strong>Часть речи:</strong> ${data.pos || '—'}</p>
+                        <p><strong>Морфологические признаки:</strong> ${data.tag || '—'}</p>
+                        ${data.edit_url ? `<p><a href="${data.edit_url}" class="btn btn-primary">Редактировать слово</a></p>` : ''}
+                    `;
+                })
+                .catch(error => {
+                    document.getElementById('morphModalBody').innerHTML = `
+                        <div class="alert alert-danger">
+                            Ошибка при загрузке данных: ${error.message}
+                        </div>
+                    `;
+                });
+        });
+    });
+
+    // Highlight search query if exists
+    {% if query %}
+    let query = "{{ query|escapejs }}".toLowerCase().trim();
+    let queryWords = query.split(/\s+/);
+    let spans = Array.from(document.querySelectorAll(".word"));
+    let words = spans.map(span => span.textContent.toLowerCase().replace(/[.,!?;:"'()]/g, ""));
+
+    for (let i = 0; i <= words.length - queryWords.length; i++) {
+        if (queryWords.every((word, j) => words[i + j] === word)) {
+            for (let j = 0; j < queryWords.length; j++) {
+                spans[i + j].classList.add("bg-warning");
+                spans[i + j].style.padding = "2px 4px";
+                spans[i + j].style.borderRadius = "3px";
+            }
+        }
+    }
+    {% endif %}
+});
+</script>
+
+<style>
+.word:hover {
+    background-color: #f0f0f0;
+    border-radius: 3px;
+}
+.current {
+    background-color: #ffc107;
+    padding: 2px 4px;
+    border-radius: 3px;
+}
+</style>
+{% endblock %}
