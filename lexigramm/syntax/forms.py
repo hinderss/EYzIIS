@@ -42,15 +42,49 @@ POS_CHOICES = [(key, f"{key} - {value}") for key, value in pos_translation_ru.it
 DEP_CHOICES = [(key, f"{key} - {value}") for key, value in dep_translation_ru.items()]
 
 
+class ListAsLinesField(forms.Field):
+    widget = forms.Textarea
+
+    def to_python(self, value):
+        if isinstance(value, list):
+            return value
+        if not value:
+            return []
+        return [line.strip() for line in value.splitlines() if line.strip()]
+
+    def validate(self, value):
+        super().validate(value)
+        if not isinstance(value, list):
+            raise forms.ValidationError("Invalid format. Expected a list of strings.")
+
+    def prepare_value(self, value):
+        if isinstance(value, list):
+            return '\n'.join(value)
+        return value
+
+
 class WordForm(forms.ModelForm):
+    word = forms.CharField(label="Слово")
+    lemma = forms.CharField(label="Лемма")
     pos = forms.ChoiceField(choices=POS_CHOICES, label="Часть речи")
     tag = forms.ChoiceField(choices=TAG_CHOICES, label="Грамматический тег")
     dep = forms.ChoiceField(choices=DEP_CHOICES, label="Синтаксическая роль")
 
+    sense = forms.CharField(label="Определение 1")
+    definition = forms.CharField(label="Определение 2")
+    synonyms = ListAsLinesField(widget=forms.Textarea(attrs={'rows': 4, 'cols': 40}))
+    antonyms = ListAsLinesField(widget=forms.Textarea(attrs={'rows': 4, 'cols': 40}))
+    hypernyms = ListAsLinesField(widget=forms.Textarea(attrs={'rows': 4, 'cols': 40}))
+    hyponyms = ListAsLinesField(widget=forms.Textarea(attrs={'rows': 4, 'cols': 40}))
+    holonyms = ListAsLinesField(widget=forms.Textarea(attrs={'rows': 4, 'cols': 40}))
+    meronyms = ListAsLinesField(widget=forms.Textarea(attrs={'rows': 4, 'cols': 40}))
+    entailments = ListAsLinesField(widget=forms.Textarea(attrs={'rows': 4, 'cols': 40}))
+    causes = ListAsLinesField(widget=forms.Textarea(attrs={'rows': 4, 'cols': 40}))
+    concept_hierarchy = ListAsLinesField(widget=forms.Textarea(attrs={'rows': 4, 'cols': 40}))
+
     class Meta:
         model = Word
-        fields = ['word', 'lemma', 'pos', 'tag', 'dep']
-
+        fields = ['word', 'lemma', 'pos', 'tag', 'dep', 'sense', 'definition', 'synonyms', 'antonyms', 'hypernyms', 'hyponyms', 'holonyms', 'meronyms', 'entailments', 'causes', 'concept_hierarchy']
 
 
 class SearchForm(forms.Form):

@@ -14,6 +14,15 @@
                                     {{ word.span }}
                                 {% endfor %}
                             </p>
+
+                            <details>
+                                <summary class="text-primary" style="cursor: pointer;">Ключевые слова</summary>
+                                <div class="text-break overflow-auto">
+                                {% for keyword in sentence.keywords %}
+                                    <span class="badge bg-secondary">{{ keyword }}</span>
+                                {% endfor %}
+                                </div>
+                            </details>   
                             <details>
                                 <summary class="text-primary" style="cursor: pointer;">Синтаксическое дерево зависимостей</summary>
                                 <div class="text-break overflow-auto">
@@ -73,64 +82,219 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Word click handler for morphological information
     const wordSpans = document.querySelectorAll('span.word');
     wordSpans.forEach(span => {
         span.addEventListener('click', function () {
             const wordId = this.getAttribute('data-id');
+            const modalBody = document.getElementById('morphModalBody');
             
             // Show loading state
-            document.getElementById('morphModalBody').innerHTML = '<p>Загрузка данных...</p>';
+            modalBody.innerHTML = `
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Загрузка данных...</p>
+                </div>
+            `;
+            
             const modal = new bootstrap.Modal(document.getElementById('morphModal'));
             modal.show();
             
             // Fetch word data via AJAX
             fetch(`/syntax/api/word/${wordId}/`)
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Ошибка сети');
-                    }
+                    if (!response.ok) throw new Error('Ошибка сервера: ' + response.status);
                     return response.json();
                 })
                 .then(data => {
-                    document.getElementById('morphModalBody').innerHTML = `
-                        <p><strong>Слово:</strong> ${data.word || '—'}</p>
-                        <p><strong>Синтаксическая роль:</strong> 
-                            <span class="badge rounded-pill text-bg-primary">${data.dep || '—'}</span>
-                        </p>
-                        <p><strong>Лемма:</strong> ${data.lemma || '—'}</p>
-                        <p><strong>Часть речи:</strong> ${data.pos || '—'}</p>
-                        <p><strong>Морфологические признаки:</strong> ${data.tag || '—'}</p>
-                        ${data.edit_url ? `<p><a href="${data.edit_url}" class="btn btn-primary">Редактировать слово</a></p>` : ''}
+                    if (data.error) throw new Error(data.error);
+                    
+                    // Tooltip content definitions
+                    const tooltips = {
+                        lemma: "Основная словарная форма слова (инфинитив для глаголов, именительный падеж для существительных)",
+                        pos: "Грамматическая категория слова (например, существительное, глагол, прилагательное)",
+                        tag: "Полный набор морфологических признаков (род, число, падеж, время и др.)",
+                        dep: "Синтаксическая роль слова в предложении (подлежащее, дополнение, определение и др.)",
+                        definition: "Основное толкование значения слова",
+                        sense: "Дополнительные смысловые оттенки и нюансы значения",
+                        path_similarity: "Показывает, насколько семантически близок основной смысл слова к другим понятиям в WordNet. Высокое значение — слово общее и часто встречающееся. Низкое — редкое, узкоспециализированное или нестандартное понятие.",
+                        depth: "Уровень в иерархии WordNet (чем больше число, тем конкретнее понятие)",
+                        synonyms: "Слова, близкие по значению в данном контексте",
+                        antonyms: "Слова, противоположные по значению",
+                        hypernyms: "Более общие понятия (например, 'дерево' для 'дуба')",
+                        hyponyms: "Более конкретные понятия (например, 'дуб' для 'дерева')",
+                        holonyms: "Целое, частью которого является слово (например, 'дерево' для 'ветки')",
+                        meronyms: "Части, из которых состоит слово (например, 'ветка' для 'дерева')",
+                        entailments: "Действия, которые логически следуют из данного",
+                        causes: "Действия, которые вызывают или провоцируют данное",
+                        concept_hierarchy: "Иерархия понятий от общего к частному",
+                        examples: "Примеры употребления слова в контексте"
+                    };
+
+                    // Format all word relations with tooltips
+                    const formatRelations = (title, items, badgeClass, tooltipKey) => {
+                        if (!items || items.length === 0) return '';
+                        return `
+                            <div class="mb-2">
+                                <strong data-bs-toggle="tooltip" title="${tooltips[tooltipKey] || ''}">${title}:</strong>
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    ${items.map(item => `<span class="badge ${badgeClass}" data-bs-toggle="tooltip" title="${tooltips[tooltipKey] || ''}">${item}</span>`).join('')}
+                                </div>
+                            </div>
+                        `;
+                    };
+
+                    // Format hierarchy data with tooltip
+                    const formatHierarchy = (hierarchy) => {
+                        if (!hierarchy || hierarchy.length === 0) return '';
+                        return `
+                            <div class="mb-3">
+                                <h5 data-bs-toggle="tooltip" title="${tooltips.concept_hierarchy}">Концептуальная иерархия</h5>
+                                <ul class="list-group">
+                                    ${hierarchy.map(item => `
+                                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                                            ${item}
+                                        </li>
+                                    `).join('<li class="list-group-item d-flex justify-content-between align-items-center">↑</li>')}
+                                </ul>
+                                <small class="text-muted mt-1 d-block">
+                                    <span class="me-2">↓ более общее понятие</span>
+                                    <span>↑ более конкретное понятие</span>
+                                </small>
+                            </div>
+                        `;
+                    };
+
+                    // Format examples with tooltip
+                    const formatExamples = (examples) => {
+                        if (!examples || examples.length === 0) return '';
+                        
+                        return `
+                            <div class="card mb-2">
+                                <div class="card-header">
+                                    <h6 class="mb-0" data-bs-toggle="tooltip" title="${tooltips.examples}">Примеры использования:</h6>
+                                </div>
+                                <div class="card-body">
+                                    <ul class="mb-0">
+                                        ${examples.map(example => `<li>${example}</li>`).join('')}
+                                    </ul>
+                                </div>
+                            </div>
+                        `;
+                    };
+
+                    // Format numeric data with tooltip
+                    const formatNumeric = (value, title, tooltipKey) => {
+                        if (value === null || value === undefined) return '';
+                        return `<p><strong data-bs-toggle="tooltip" title="${tooltips[tooltipKey] || ''}">${title}:</strong> ${value}</p>`;
+                    };
+
+                    // Format possible meanings with tooltips
+                    const formatPossibleMeanings = (possible) => {
+                        if (!possible || possible.length === 0) return '';
+                        
+                        return `
+                            <div class="possible-section mt-3">
+                                <h5>Возможные значения</h5>
+                                <div class="accordion" id="possibleMeaningsAccordion">
+                                    ${possible.map((item, index) => `
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header" id="heading${index}">
+                                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse${index}" aria-expanded="false" aria-controls="collapse${index}">
+                                                    ${item.meaning || '—'}
+                                                </button>
+                                            </h2>
+                                            <div id="collapse${index}" class="accordion-collapse collapse" aria-labelledby="heading${index}" data-bs-parent="#possibleMeaningsAccordion">
+                                                <div class="accordion-body">
+                                                    ${formatRelations('Синонимы', item.synonyms, 'bg-info', 'synonyms')}
+                                                    ${formatRelations('Антонимы', item.antonyms, 'bg-danger', 'antonyms')}
+                                                    ${item.examples && item.examples.length > 0 ? `
+                                                        <div class="mt-2">
+                                                            <strong data-bs-toggle="tooltip" title="${tooltips.examples}">Примеры:</strong>
+                                                            <ul class="mb-0">
+                                                                ${item.examples.map(example => `<li>${example}</li>`).join('')}
+                                                            </ul>
+                                                        </div>
+                                                    ` : ''}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                    };
+
+                    modalBody.innerHTML = `
+                        <div class="word-details">
+                            <h2 class="mb-3">${data.word || '—'}</h2>
+                            
+                            <div class="row">
+                                <h4>Синтаксис</h4>
+                                <p><strong data-bs-toggle="tooltip" title="${tooltips.lemma}">Лемма:</strong> ${data.lemma || '—'}</p>
+                                <p><strong data-bs-toggle="tooltip" title="${tooltips.pos}">Часть речи:</strong> <span class="badge bg-primary" data-bs-toggle="tooltip" title="${tooltips.pos}">${data.pos || '—'}</span></p>
+                                <p><strong data-bs-toggle="tooltip" title="${tooltips.tag}">Морфологические признаки:</strong> ${data.tag || '—'}</p>
+                                <p><strong data-bs-toggle="tooltip" title="${tooltips.dep}">Синтаксическая роль:</strong> <span class="badge bg-success" data-bs-toggle="tooltip" title="${tooltips.dep}">${data.dep || '—'}</span></p>
+                                
+                                <h4>Семантика</h4>
+                                <p><strong data-bs-toggle="tooltip" title="${tooltips.definition}">Определение1:</strong> ${data.definition || '—'}</p>
+                                <details>
+                                    <summary class="text-primary" style="cursor: pointer;" data-bs-toggle="tooltip" title="${tooltips.sense}">Определение2</summary>
+                                    <p>${data.sense || '—'}</p>
+                                </details>
+                                ${formatNumeric(data.path_similarity, 'Сходство пути', 'path_similarity')}
+                                ${formatNumeric(data.depth, 'Глубина', 'depth')}
+                            </div>
+                            
+                            <div class="relations-section mt-3">
+                                <h5>Семантические отношения</h5>
+                                ${formatRelations('Синонимы', data.synonyms, 'bg-info', 'synonyms')}
+                                ${formatRelations('Антонимы', data.antonyms, 'bg-danger', 'antonyms')}
+                                ${formatRelations('Гиперонимы', data.hypernyms, 'bg-warning text-dark', 'hypernyms')}
+                                ${formatRelations('Гипонимы', data.hyponyms, 'bg-warning text-dark', 'hyponyms')}
+                                ${formatRelations('Холонимы', data.holonyms, 'bg-secondary', 'holonyms')}
+                                ${formatRelations('Меронимы', data.meronyms, 'bg-secondary', 'meronyms')}
+                                ${formatRelations('Следствия', data.entailments, 'bg-primary', 'entailments')}
+                                ${formatRelations('Причины', data.causes, 'bg-primary', 'causes')}
+                            </div>
+                            
+                            ${formatHierarchy(data.concept_hierarchy)}
+                            ${formatExamples(data.semantics.examples)}
+                            
+                            ${formatPossibleMeanings(data.possible)}
+                            
+                            ${data.edit_url ? `
+                            <div class="text-center mt-4">
+                                <a href="${data.edit_url}" class="btn btn-primary">
+                                    <i class="bi bi-pencil-square"></i> Редактировать слово
+                                </a>
+                            </div>
+                            ` : ''}
+                        </div>
                     `;
+
+                    // Initialize all tooltips in the modal
+                    const tooltipTriggerList = [].slice.call(modalBody.querySelectorAll('[data-bs-toggle="tooltip"]'));
+                    tooltipTriggerList.map(function (tooltipTriggerEl) {
+                        return new bootstrap.Tooltip(tooltipTriggerEl);
+                    });
                 })
                 .catch(error => {
-                    document.getElementById('morphModalBody').innerHTML = `
+                    modalBody.innerHTML = `
                         <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle-fill"></i> 
                             Ошибка при загрузке данных: ${error.message}
+                        </div>
+                        <div class="text-center mt-2">
+                            <button class="btn btn-secondary" onclick="location.reload()">
+                                <i class="bi bi-arrow-clockwise"></i> Попробовать снова
+                            </button>
                         </div>
                     `;
                 });
         });
     });
-
-    // Highlight search query if exists
-    {% if query %}
-    let query = "{{ query|escapejs }}".toLowerCase().trim();
-    let queryWords = query.split(/\s+/);
-    let spans = Array.from(document.querySelectorAll(".word"));
-    let words = spans.map(span => span.textContent.toLowerCase().replace(/[.,!?;:"'()]/g, ""));
-
-    for (let i = 0; i <= words.length - queryWords.length; i++) {
-        if (queryWords.every((word, j) => words[i + j] === word)) {
-            for (let j = 0; j < queryWords.length; j++) {
-                spans[i + j].classList.add("bg-warning");
-                spans[i + j].style.padding = "2px 4px";
-                spans[i + j].style.borderRadius = "3px";
-            }
-        }
-    }
-    {% endif %}
 });
 </script>
 

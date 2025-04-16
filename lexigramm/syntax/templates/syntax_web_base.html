@@ -97,6 +97,9 @@
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="syntax-tab" data-bs-toggle="tab" data-bs-target="#syntax" type="button" role="tab">Синтаксический анализ</button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="semantics-tab" data-bs-toggle="tab" data-bs-target="#semantics" type="button" role="tab">Семантический анализ</button>
+                    </li>
                 </ul>
 
                 <!-- Содержимое табов -->
@@ -185,7 +188,7 @@
                                         <p>Дерево зависимостей визуализирует синтаксические отношения между словами в предложении:</p>
                                         <ul>
                                             <li><strong>Подлежащее</strong></li>
-                                            <li><strong>Сказуемое</strong> </li>
+                                            <li><strong>Сказуемое</strong></li>
                                             <li><strong>Дополнение</strong></li>
                                             <li><strong>Предлог</strong></li>
                                             <li><strong>И т.д.</strong></li>
@@ -195,6 +198,21 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Инструкция по семантическому анализу -->
+                    <div class="tab-pane fade" id="semantics" role="tabpanel">
+                        <h5>Семантический анализ текста</h5>
+                        <div class="alert alert-info">
+                            <h6><i class="bi bi-diagram-3"></i> Как работать с семантическим анализом:</h6>
+                            <ol>
+                                <li>Загрузите текстовый файл через интерфейс</li>
+                                <li>Система автоматически выполнит семантический анализ</li>
+                                <li>Просмотрите извлечённые смысловые связи и сущности</li>
+                                <li>Кликните на отдельные слова для просмотра семантических ролей</li>
+                            </ol>
+                        </div>
+                    </div>
+
                 </div>
             </div>
             <div class="modal-footer">
@@ -204,6 +222,7 @@
     </div>
 </div>
 {% endblock %}
+
 
 {% block scripts %}
 <script>

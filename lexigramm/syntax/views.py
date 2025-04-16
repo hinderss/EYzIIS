@@ -61,11 +61,30 @@ def word_detail_api(_, pk):
     try:
         word = Word.objects.get(pk=pk)
         data = {
+            'id': str(word.id),
             'word': word.word.lower(),
             'lemma': word.lemma,
             'pos': word.part_of_speech,
             'tag': word.tag_explained,
             'dep': word.dep_explained,
+            'sense': word.sense,
+            'definition': word.definition,
+            'lexical_category': word.lexical_category,
+            'synonyms': word.synonyms,
+            'antonyms': word.antonyms,
+            'hypernyms': word.hypernyms,
+            'hyponyms': word.hyponyms,
+            'holonyms': word.holonyms,
+            'meronyms': word.meronyms,
+            'entailments': word.entailments,
+            'causes': word.causes,
+            'path_similarity': word.path_similarity,
+            'depth': word.depth,
+            'concept_hierarchy': word.concept_hierarchy,
+            'semantics': word.semantics,
+            'possible': word.possible,
+            'sentence_id': str(word.sentence.id) if word.sentence else None,
+            'file_id': str(word.file.id) if word.file else None,
             'edit_url': reverse('syntax-word-edit', kwargs={'pk': word.id}),
         }
         return JsonResponse(data)

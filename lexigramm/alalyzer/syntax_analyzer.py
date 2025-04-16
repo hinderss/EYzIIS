@@ -1,7 +1,12 @@
 import spacy
+import nltk
 from nltk.stem import PorterStemmer
 from spacy import displacy
-from spacy.tokens import Token
+from nltk.wsd import lesk
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.cluster import KMeans
+from nltk.corpus import wordnet as wn
+from nltk import word_tokenize, pos_tag
 
 from alalyzer.translation import dep_translation_ru
 
@@ -26,6 +31,141 @@ class SyntaxAnalyzer:
         if self.lang == "ru":
             return dep_translation_ru.get(term)
         return spacy.explain(term)
+
+
+class SemanticAnalyzer:
+    def __init__(self, explain_lang='en'):
+        nltk.download('wordnet')
+        self.nlp = spacy.load("en_core_web_sm")
+        nltk.download('averaged_perceptron_tagger_eng')
+        self.num_topics = 1
+        self.vectorizer = TfidfVectorizer(stop_words='english', max_features=1000)
+        # self.kmeans = KMeans(n_clusters=1, random_state=42)
+        # self.stemmer = PorterStemmer()
+        # self.lang = explain_lang
+
+    def analyze(self, text: str):
+        doc = self.nlp(text)
+        return list(doc.sents)
+
+    def extract_topics_from_sentence(self, sentence, num_topics=1, top_n_words=5):
+        words = sentence.split()
+
+        if len(words) < self.num_topics:
+            num_topics = len(words)
+
+        # Convert words to "documents" by treating each word as a document
+        tfidf_matrix = self.vectorizer.fit_transform(words)
+
+        # Cluster words
+        kmeans = KMeans(n_clusters=num_topics, random_state=42)
+        kmeans.fit(tfidf_matrix)
+
+        # Get top words for each cluster
+        feature_names = self.vectorizer.get_feature_names_out()
+        topics = []
+
+        for i, center in enumerate(kmeans.cluster_centers_):
+            top_words_idx = center.argsort()[-top_n_words:][::-1]
+            top_words = [feature_names[idx] for idx in top_words_idx]
+            topics.extend(top_words)
+
+        # Return unique top words from all clusters
+        return list(set(topics))[:top_n_words]
+
+    @staticmethod
+    def sense(*, sentence, word):
+        sense = lesk(sentence.split(), word)
+        return str(sense.definition()) if sense else ""
+
+    def analyze_lexical_semantics(self, word):
+        synsets = wn.synsets(word)
+        result = []
+
+        for i, synset in enumerate(synsets):
+            antonyms = []
+            for lemma in synset.lemmas():
+                for antonym in lemma.antonyms():
+                    antonyms.append(antonym.name())
+            result.append({
+                "meaning": synset.definition(),
+                "examples": synset.examples(),
+                "category": synset.lexname(),
+                "synonyms": [lemma.name() for lemma in synset.lemmas()],
+                "antonyms": list(set(antonyms)),
+            })
+
+        return result
+
+    def analyze_lexical_semantics_extended(self, *, word, sentence=None):
+        word_pos = None
+        pos_tags = pos_tag(word_tokenize(sentence))
+        for token, tag in pos_tags:
+            if token.lower() == word.lower():
+                if tag.startswith('J'):
+                    word_pos = wn.ADJ
+                elif tag.startswith('V'):
+                    word_pos = wn.VERB
+                elif tag.startswith('N'):
+                    word_pos = wn.NOUN
+                elif tag.startswith('R'):
+                    word_pos = wn.ADV
+                break
+
+        synsets = wn.synsets(word, pos=word_pos) if word_pos else wn.synsets(word)
+
+        if not synsets:
+            return {}
+
+        synset = synsets[0]
+
+        result = {
+            "definition": synset.definition(),
+            "examples": synset.examples(),
+            "lexical_category": synset.lexname().split('.')[0],
+            "pos": synset.pos(),
+
+            "synonyms": list({lemma.name() for lemma in synset.lemmas()}),
+            "antonyms": list({antonym.name() for lemma in synset.lemmas()
+                              for antonym in lemma.antonyms()}),
+            "hypernyms": [hyper.name().split(".")[0] for hyper in synset.hypernyms()],
+            "hyponyms": [hypo.name().split(".")[0] for hypo in synset.hyponyms()],
+            "holonyms": [holo.name().split(".")[0] for holo in synset.part_holonyms() + synset.substance_holonyms()],
+            "meronyms": [mero.name().split(".")[0] for mero in synset.part_meronyms() + synset.substance_meronyms()],
+            "entailments": [entail.name().split(".")[0] for entail in synset.entailments()],
+            "causes": [cause.name().split(".")[0] for cause in synset.causes()],
+
+            "path_similarity": self._calculate_path_similarity(synset),
+            "depth": synset.max_depth(),
+            "concept_hierarchy": self._get_concept_hierarchy(synset),
+        }
+
+        return result
+
+    # Вспомогательные методы (заглушки)
+    def _calculate_path_similarity(self, synset):
+        """Вычисляет среднюю схожесть с другими synset'ами"""
+        if not hasattr(self, '_all_synsets'):
+            self._all_synsets = list(wn.all_synsets())
+
+        similarities = []
+        for other in self._all_synsets[:100]:  # Ограничиваем для производительности
+            try:
+                sim = synset.path_similarity(other)
+                if sim: similarities.append(sim)
+            except:
+                continue
+        return sum(similarities) / len(similarities) if similarities else 0
+
+    def _get_concept_hierarchy(self, synset):
+        hierarchy = []
+        current = synset
+        while current:
+            hierarchy.append(current.name().split(".")[0])
+            if not current.hypernyms():
+                break
+            current = current.hypernyms()[0]
+        return hierarchy
 
 
 if __name__ == "__main__":

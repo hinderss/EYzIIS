@@ -8,7 +8,7 @@ from copy import deepcopy
 import win32com.client as win32
 import pythoncom
 
-from alalyzer import analyzer, syntax_analyzer
+from alalyzer import analyzer, syntax_analyzer, semantic_analyzer
 
 from docx import Document
 
@@ -73,17 +73,37 @@ def analyze_text(text, file):
             start=sent.start,
             end=sent.end,
             file=file,
-            svg=syntax_analyzer.tree(sent)
+            svg=syntax_analyzer.tree(sent),
+            keywords=semantic_analyzer.extract_topics_from_sentence(sent.text)
         )
 
         for token in sent:
-            word = Word.objects.create(
+            semantics = semantic_analyzer.analyze_lexical_semantics_extended(sentence=sent.text, word=token.text)
+            Word.objects.create(
                 word=token.text,
                 lemma=token.lemma_,
                 pos=token.pos_,
                 tag=token.tag_,
                 dep=token.dep_,
                 sentence=sentence,
+                sense=semantic_analyzer.sense(sentence=sent.text, word=token.text),
+
+                definition=semantics.get("definition", ""),
+                lexical_category=semantics.get("lexical_category", ""),
+                synonyms=semantics.get("synonyms", []),
+                antonyms=semantics.get("antonyms", []),
+                hypernyms=semantics.get("hypernyms", []),
+                hyponyms=semantics.get("hyponyms", []),
+                holonyms=semantics.get("holonyms", []),
+                meronyms=semantics.get("meronyms", []),
+                entailments=semantics.get("entailments", []),
+                causes=semantics.get("causes", []),
+                path_similarity=semantics.get("path_similarity"),
+                depth=semantics.get("depth"),
+                concept_hierarchy=semantics.get("concept_hierarchy", []),
+
+                semantics=semantic_analyzer.analyze_lexical_semantics_extended(sentence=sent.text, word=token.text),
+                possible=semantic_analyzer.analyze_lexical_semantics(token.text),
                 file=file,
             )
 

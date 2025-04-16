@@ -80,56 +80,56 @@
             width: auto;
         }
 
-       /* Основные стили подчёркивания */
-.syntax-underline {
-    text-decoration: underline;
-    text-decoration-skip-ink: none; /* Для лучшей видимости */
-    text-underline-offset: 0.15em;
-}
+            /* Основные стили подчёркивания */
+        .syntax-underline {
+            text-decoration: underline;
+            text-decoration-skip-ink: none; /* Для лучшей видимости */
+            text-underline-offset: 0.15em;
+        }
 
-/* Стили для разных типов линий */
-.syntax-straight {
-    text-decoration: underline solid;
-}
+        /* Стили для разных типов линий */
+        .syntax-straight {
+            text-decoration: underline solid;
+        }
 
-.syntax-double {
-    text-decoration: underline double;
-}
+        .syntax-double {
+            text-decoration: underline double;
+        }
 
-.syntax-dashed {
-    text-decoration: underline dashed;
-}
+        .syntax-dashed {
+            text-decoration: underline dashed;
+        }
 
-.syntax-dotted {
-    text-decoration: underline dotted;
-}
+        .syntax-dotted {
+            text-decoration: underline dotted;
+        }
 
-.syntax-wavy {
-    text-decoration: underline wavy;
-}
+        .syntax-wavy {
+            text-decoration: underline wavy;
+        }
 
-.syntax-wavy_dashed {
-    text-decoration: underline dashed wavy;
-}
+        .syntax-wavy_dashed {
+            text-decoration: underline dashed wavy;
+        }
 
-.syntax-dash_dot {
-  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="3" viewBox="0 0 100 3"><path d="M0,1.5 h10 M12,1.5 h2 M16,1.5 h10 M28,1.5 h2 M32,1.5 h10 M44,1.5 h2 M48,1.5 h10 M60,1.5 h2 M64,1.5 h10 M76,1.5 h2 M80,1.5 h10 M92,1.5 h2 M96,1.5 h10" stroke="black" stroke-width="1" fill="none"/></svg>');
-  background-repeat: repeat-x;
-  background-position: bottom;
-  padding-bottom: 3px;
-}
+        .syntax-dash_dot {
+        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="3" viewBox="0 0 100 3"><path d="M0,1.5 h10 M12,1.5 h2 M16,1.5 h10 M28,1.5 h2 M32,1.5 h10 M44,1.5 h2 M48,1.5 h10 M60,1.5 h2 M64,1.5 h10 M76,1.5 h2 M80,1.5 h10 M92,1.5 h2 M96,1.5 h10" stroke="black" stroke-width="1" fill="none"/></svg>');
+        background-repeat: repeat-x;
+        background-position: bottom;
+        padding-bottom: 3px;
+        }
 
-.syntax-vertical {
-    background: linear-gradient(90deg, currentColor 0, currentColor 0.1em, transparent 0.1em, transparent 0.3em) repeat-x;
-    background-position: bottom;
-    background-size: 0.4em 0.1em;
-    padding-bottom: 0.1em;
-}
+        .syntax-vertical {
+            background: linear-gradient(90deg, currentColor 0, currentColor 0.1em, transparent 0.1em, transparent 0.3em) repeat-x;
+            background-position: bottom;
+            background-size: 0.4em 0.1em;
+            padding-bottom: 0.1em;
+        }
 
-.syntax-double_dash {
-    background: linear-gradient(180deg, transparent 85%, currentColor 85%, currentColor 90%, transparent 90%, transparent 92%, currentColor 92%, currentColor 97%, transparent 97%) repeat-x;
-    background-size: 0.8em 100%;
-}
+        .syntax-double_dash {
+            background: linear-gradient(180deg, transparent 85%, currentColor 85%, currentColor 90%, transparent 90%, transparent 92%, currentColor 92%, currentColor 97%, transparent 97%) repeat-x;
+            background-size: 0.8em 100%;
+        }
 
 
         /* Для элементов без подчёркивания */
@@ -157,6 +157,28 @@
         .syntax-adverbial {
             color: #f57c00; /* оранжевый */
         }
+
+        .hierarchy-list {
+            border-radius: 0.25rem;
+            overflow: hidden;
+        }
+
+        .hierarchy-list li {
+            border-radius: 0 !important;
+            border-left: 3px solid #0d6efd;
+            padding-left: 17px;
+        }
+
+        .hierarchy-arrow {
+            color: #6c757d;
+            background: white;
+            padding: 0 5px;
+        }
+
+        .hierarchy-arrow svg {
+            display: block;
+            margin: 0 auto;
+        }
     </style>
 </head>
 <body>
@@ -180,7 +202,7 @@
               <!-- <a class="nav-link active" aria-current="page" href="#">Home</a> -->
               <a class="nav-link" href="{% url 'index' %}">Словоформы</a>
               <a class="nav-link" href="{% url 'corpus-search' %}">Корпус</a>
-              <a class="nav-link" href="{% url 'syntax_index' %}">Синтаксический_анализ</a>
+              <a class="nav-link" style="width: 500px;" href="{% url 'syntax_index' %}">Семантико-синтаксический_анализ</a>
               <!-- <a class="nav-link disabled" aria-disabled="true">Disabled</a> -->
             </div>
         </div>
