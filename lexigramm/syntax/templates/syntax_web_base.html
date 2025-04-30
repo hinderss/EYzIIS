@@ -95,10 +95,7 @@
                         <button class="nav-link" id="generate-tab" data-bs-toggle="tab" data-bs-target="#generate" type="button" role="tab">Генерация</button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="syntax-tab" data-bs-toggle="tab" data-bs-target="#syntax" type="button" role="tab">Синтаксический анализ</button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="semantics-tab" data-bs-toggle="tab" data-bs-target="#semantics" type="button" role="tab">Семантический анализ</button>
+                        <button class="nav-link" id="chat-tab" data-bs-toggle="tab" data-bs-target="#chat" type="button" role="tab">Чат</button>
                     </li>
                 </ul>
 
@@ -111,6 +108,7 @@
                             <li class="list-group-item">1. Используйте логотип для возврата на главную</li>
                             <li class="list-group-item">2. Навигация через верхнее меню</li>
                             <li class="list-group-item">3. Работа с документами в карточках</li>
+                            <li class="list-group-item">4. Доступ к чату через главное меню</li>
                         </ul>
                     </div>
 
@@ -164,55 +162,59 @@
                         <p class="text-muted"><small>Доступные формы зависят от выбранной части речи.</small></p>
                     </div>
 
-                    <!-- Инструкция по синтаксическому анализу -->
-                    <div class="tab-pane fade" id="syntax" role="tabpanel">
-                        <h5>Синтаксический анализ текста</h5>
+                    <!-- Новая вкладка с инструкцией по чату -->
+                    <div class="tab-pane fade" id="chat" role="tabpanel">
+                        <h5>Работа с чатом</h5>
                         <div class="alert alert-info">
-                            <h6><i class="bi bi-diagram-3"></i> Как работать с синтаксическим анализом:</h6>
+                            <h6><i class="bi bi-chat-left-text"></i> Основные функции чата:</h6>
                             <ol>
-                                <li>Загрузите текстовый файл через интерфейс</li>
-                                <li>Система автоматически выполнит синтаксический разбор</li>
-                                <li>Просмотрите общие результаты анализа</li>
-                                <li>Кликните на любое предложение для просмотра дерева зависимостей</li>
+                                <li><strong>Создание нового чата</strong> - нажмите "Создать новый чат" в главном меню</li>
+                                <li><strong>Написание сообщения</strong> - введите текст в поле ввода и нажмите "Отправить"</li>
+                                <li><strong>Просмотр истории</strong> - все предыдущие сообщения сохраняются и доступны для просмотра</li>
+                                <li><strong>Получение ответа</strong> - система автоматически обрабатывает ваш запрос и возвращает ответ</li>
                             </ol>
                         </div>
-                        <div class="accordion" id="syntaxAccordion">
+                        
+                        <div class="accordion" id="chatAccordion">
                             <div class="accordion-item">
                                 <h2 class="accordion-header">
-                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#treeHelp">
-                                        Дерево зависимостей
+                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#chatFlowHelp">
+                                        Процесс работы чата
                                     </button>
                                 </h2>
-                                <div id="treeHelp" class="accordion-collapse collapse show">
+                                <div id="chatFlowHelp" class="accordion-collapse collapse show">
                                     <div class="accordion-body">
-                                        <p>Дерево зависимостей визуализирует синтаксические отношения между словами в предложении:</p>
+                                        <p>Чат работает по следующему алгоритму:</p>
+                                        <ol>
+                                            <li>Система отображает приветственное сообщение</li>
+                                            <li>Вы отправляете сообщение с запросом</li>
+                                            <li>Система подготавливает промт</li>
+                                            <li>Запрос отправляется в модель Gemma3</li>
+                                            <li>Ответ добавляется в историю чата</li>
+                                            <li>Сообщение отображается в диалоговом окне</li>
+                                        </ol>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#chatTipsHelp">
+                                        Советы по использованию
+                                    </button>
+                                </h2>
+                                <div id="chatTipsHelp" class="accordion-collapse collapse">
+                                    <div class="accordion-body">
                                         <ul>
-                                            <li><strong>Подлежащее</strong></li>
-                                            <li><strong>Сказуемое</strong></li>
-                                            <li><strong>Дополнение</strong></li>
-                                            <li><strong>Предлог</strong></li>
-                                            <li><strong>И т.д.</strong></li>
+                                            <li>Формулируйте запросы четко и конкретно</li>
+                                            <li>Для сложных запросов разбивайте их на несколько сообщений</li>
+                                            <li>Используйте историю чата для продолжения контекста</li>
+                                            <li>Можно создавать несколько чатов для разных тем</li>
                                         </ul>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-
-                    <!-- Инструкция по семантическому анализу -->
-                    <div class="tab-pane fade" id="semantics" role="tabpanel">
-                        <h5>Семантический анализ текста</h5>
-                        <div class="alert alert-info">
-                            <h6><i class="bi bi-diagram-3"></i> Как работать с семантическим анализом:</h6>
-                            <ol>
-                                <li>Загрузите текстовый файл через интерфейс</li>
-                                <li>Система автоматически выполнит семантический анализ</li>
-                                <li>Просмотрите извлечённые смысловые связи и сущности</li>
-                                <li>Кликните на отдельные слова для просмотра семантических ролей</li>
-                            </ol>
-                        </div>
-                    </div>
-
                 </div>
             </div>
             <div class="modal-footer">

@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'alalyzer',
     'corpus',
     'syntax',
+    'chat',
 ]
 
 MIDDLEWARE = [
