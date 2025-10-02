@@ -24,4 +24,5 @@ urlpatterns = [
     path("corpus/", include("corpus.urls")),
     path("syntax/", include("syntax.urls")),
     path("chat/", include("chat.urls")),
+    path("search/", include("search.urls")),
 ]

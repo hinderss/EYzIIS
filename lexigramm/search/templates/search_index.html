@@ -1,0 +1,384 @@
+{% extends "search_base.html" %}
+{% load bootstrap5 %}
+{% load static %}
+{% load filters %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    .highlight {
+        background-color: #fff3cd;
+        padding: 0.1em 0.2em;
+        border-radius: 0.25em;
+        font-weight: bold;
+        color: #856404;
+    }
+    .search-result {
+        transition: all 0.2s ease;
+    }
+    .search-result:hover {
+        background-color: #f8f9fa;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .relevance-badge {
+        font-size: 0.8em;
+    }
+</style>
+
+{% if not query %}
+<div class="card text-center">
+    <div class="card-body">
+        <h5 class="card-title">
+            <img src="{% static 'icons/bootstrap-logo.svg' %}" alt="Logo" width="30" height="24" class="d-inline-block align-text-top">
+            LexiSearch
+        </h5>
+        <p class="card-text">
+            Это современная система поиска по текстовым документам на английском языке. 
+            Приложение позволяет быстро находить документы, релевантные вашему запросу, используя 
+            встроенные механизмы базы данных для точного и эффективного поиска. 
+            Каждый результат отображает активную ссылку на документ, ключевые слова и найденные слова запроса. 
+            Система также предоставляет визуализацию метрик качества поиска, 
+            позволяя оценивать эффективность поиска в реальном времени. 
+            Интерфейс прост и интуитивно понятен, а встроенная справка поможет пользователю любого уровня освоить работу с приложением.
+            </p>
+        <a href="#upload" class="btn btn-primary">Начать работу</a>
+    </div>
+</div>
+<br>
+{% endif %}
+
+<!-- Форма поиска -->
+<div class="card p-4" id="upload">
+    <h4 class="mb-3">Поиск</h4>
+    <form action="{% url 'query' %}" method="get">
+        {% bootstrap_form form %}
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-search"></i> Найти
+        </button>
+    </form>
+</div>
+
+<!-- Результаты поиска -->
+{% if query %}
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Результаты поиска</h5>
+        <div>
+            <button type="button"class="btn btn-sm btn-primary ms-2">
+                Найдено: {{ documents.count }} документов
+            </button>
+            {% if auto_metrics %}
+            <button type="button" class="btn btn-sm btn-info ms-2" id="showMetricsBtn">
+                📊 Показать метрики
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% if documents %}
+            {% for document in documents %}
+            <div class="search-result mb-4 p-3 border rounded">
+                <h6 class="mb-2">
+                    <a href="{{ document.url|default:'#' }}" target="_blank" class="text-decoration-none">
+                        {% if document.headline_title %}
+                            {{ document.headline_title|safe }}
+                        {% else %}
+                            {{ document.title }}
+                        {% endif %}
+                    </a>
+                    {% if document.rank %}
+                    <span class="badge bg-secondary relevance-badge float-end" title="Показывает насколько точно документ соответствует вашему запросу. Результаты отсортированы от самых релевантных к менее релевантным">
+                        ⭐ {{ document.rank|floatformat:3 }}
+                    </span>
+                    {% endif %}
+                </h6>
+
+                {% if document.headline_keywords and document.headline_keywords|length > 2 %}
+                <div class="mb-2">
+                    <small class="text-muted">Ключевые слова:</small>
+                    <strong>
+                        <span class="keywords">
+                        {{ document.headline_keywords|clean_list_string }}
+                        </span>
+                    </strong>
+                </div>
+                {% endif %}
+
+                <div class="search-excerpt mb-2">
+                    {% if document.headline_content %}
+                        {{ document.headline_content|safe }}
+                    {% else %}
+                        {{ document.content|truncatewords:50 }}
+                    {% endif %}
+                </div>
+
+                <button type="button" class="btn btn-sm btn-info summary-btn" data-id="{{ document.id }}">
+                    📄 Суммаризация
+                </button>
+
+                <div class="text-end">
+                    <small class="text-muted me-2">ID: {{ document.id }}</small>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% if documents.has_other_pages %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if documents.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?q={{ query }}&page={{ documents.previous_page_number }}&search_type={{ search_type }}">
+                            <i class="bi bi-chevron-left"></i> Назад
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in documents.paginator.page_range %}
+                        {% if num == documents.number %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > documents.number|add:-3 and num < documents.number|add:3 %}
+                        <li class="page-item">
+                            <a class="page-link" href="?q={{ query }}&page={{ num }}&search_type={{ search_type }}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if documents.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?q={{ query }}&page={{ documents.next_page_number }}&search_type={{ search_type }}">
+                            Вперед <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+        {% else %}
+            <div class="alert alert-info text-center">
+                <i class="bi bi-search me-2"></i>
+                По запросу <strong>"{{ query }}"</strong> ничего не найдено.
+                <br>
+                <small class="text-muted">Попробуйте изменить поисковый запрос или используйте другие ключевые слова.</small>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Модальное окно для суммаризации -->
+<div class="modal fade" id="summaryModal" tabindex="-1" aria-labelledby="summaryModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="summaryModalLabel">Суммаризация документа</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body" id="summaryContent">
+        <p class="text-center text-muted">Загрузка...</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно для текущих метрик и исторических графиков -->
+<div class="modal fade" id="metricsModal" tabindex="-1" aria-labelledby="metricsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="metricsModalLabel">Метрики поиска и история</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Таблица текущих метрик с описанием и tooltip -->
+        <table class="table table-striped mb-4">
+          <thead>
+            <tr>
+              <th>Метрика</th>
+              <th>Значение</th>
+              <th>Описание</th>
+              <th>Интерпретация</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Coverage 
+                <i class="bi bi-info-circle" data-bs-toggle="tooltip" 
+                   title="Доля документов в базе, которые попали в результаты поиска. Высокое значение → почти все документы, низкое → мало документов."></i>
+              </td>
+              <td>{{ auto_metrics.coverage|floatformat:2 }}</td>
+              <td>Доля документов в базе данных, которые попали в результаты поиска. Показывает, насколько широко поиск покрывает базу документов.</td>
+              <td><strong>≈ 1</strong> → поиск вернул почти все документы. <br><strong>≈ 0</strong> → поиск вернул очень мало документов.</td>
+            </tr>
+            <tr>
+              <td>
+                Term Frequency 
+                <i class="bi bi-info-circle" data-bs-toggle="tooltip" 
+                   title="Среднее количество совпадений слов запроса в найденных документах. Высокое → документы сильно релевантны, низкое → слова встречаются редко."></i>
+              </td>
+              <td>{{ auto_metrics.term_freq|floatformat:2 }}</td>
+              <td>Среднее количество совпадений слов запроса в каждом найденном документе.</td>
+              <td><strong>высокое</strong> → документы содержат слова запроса много раз.<br><strong>низкое</strong> → слова запроса встречаются редко.</td>
+            </tr>
+            <tr>
+              <td>
+                Diversity
+                <i class="bi bi-info-circle" data-bs-toggle="tooltip"
+                   title="Разнообразие найденных документов по содержанию (TF-IDF косинусное расстояние). Высокое → результаты разные, низкое → однотипные."></i>
+              </td>
+              <td>{{ auto_metrics.diversity|floatformat:2 }}</td>
+              <td>Разнообразие результатов поиска, основанное на косинусном расстоянии TF-IDF векторов документов.</td>
+              <td><strong>≈ 1</strong> → документы очень разные.<br><strong>≈ 0</strong> → документы почти идентичны.</td>
+            </tr>
+            <tr>
+              <td>
+                Precision
+                <i class="bi bi-info-circle" data-bs-toggle="tooltip"
+                   title="Доля релевантных документов среди найденных."></i>
+              </td>
+              <td>{{ auto_metrics.precision|floatformat:2 }}</td>
+              <td>Отношение числа релевантных документов к числу всех найденных.</td>
+              <td>Высокое значение → большинство найденных документов релевантны.</td>
+            </tr>
+            <tr>
+              <td>
+                Recall
+                <i class="bi bi-info-circle" data-bs-toggle="tooltip"
+                   title="Доля релевантных документов, найденных системой, от всех релевантных."></i>
+              </td>
+              <td>{{ auto_metrics.recall|floatformat:2 }}</td>
+              <td>Отношение числа найденных релевантных документов к общему числу релевантных документов.</td>
+              <td>Высокое значение → поиск нашел большую часть релевантных документов.</td>
+            </tr>
+            <tr>
+              <td>
+                F1-score
+                <i class="bi bi-info-circle" data-bs-toggle="tooltip"
+                   title="Гармоническое среднее Precision и Recall."></i>
+              </td>
+              <td>{{ auto_metrics.f1|floatformat:2 }}</td>
+              <td>Баланс между точностью и полнотой поиска.</td>
+              <td>Высокое значение → поиск одновременно точен и полон.</td>
+            </tr>
+            <tr>
+              <td>
+                Precision@10
+                <i class="bi bi-info-circle" data-bs-toggle="tooltip"
+                   title="Доля релевантных документов среди первых 10 результатов."></i>
+              </td>
+              <td>{{ auto_metrics.precision_at_10|floatformat:2 }}</td>
+              <td>Точность для первых 10 результатов.</td>
+              <td>Высокое значение → первые результаты релевантны.</td>
+            </tr>
+            <tr>
+              <td>
+                Average Precision
+                <i class="bi bi-info-circle" data-bs-toggle="tooltip"
+                   title="Средняя точность на разных уровнях Recall."></i>
+              </td>
+              <td>{{ auto_metrics.avg_precision|floatformat:2 }}</td>
+              <td>Средняя точность поиска с учетом ранжирования результатов.</td>
+              <td>Высокое значение → поиск стабильно точен на всех позициях.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Исторические графики -->
+        <canvas id="coverageChart" style="max-width:100%; height:250px;"></canvas>
+        <canvas id="termFreqChart" style="max-width:100%; height:250px;" class="mt-4"></canvas>
+        <canvas id="diversityChart" style="max-width:100%; height:250px;" class="mt-4"></canvas>
+        <canvas id="precisionChart" style="max-width:100%; height:250px;" class="mt-4"></canvas>
+        <canvas id="recallChart" style="max-width:100%; height:250px;" class="mt-4"></canvas>
+        <canvas id="f1Chart" style="max-width:100%; height:250px;" class="mt-4"></canvas>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Суммаризация документа
+    const summaryButtons = document.querySelectorAll(".summary-btn");
+    const summaryModal = new bootstrap.Modal(document.getElementById('summaryModal'));
+    const summaryContent = document.getElementById('summaryContent');
+
+    summaryButtons.forEach(btn => {
+        btn.addEventListener("click", function() {
+            const docId = this.dataset.id;
+            summaryContent.innerHTML = '<p class="text-center text-muted">Загрузка...</p>';
+            summaryModal.show();
+
+            fetch(`/search/document/${docId}/summary/`)
+                .then(response => response.json())
+                .then(data => {
+                    summaryContent.innerHTML = `<p>${marked.parse(data.summary || '')}</p>`;
+                })
+                .catch(err => {
+                    summaryContent.innerHTML = `<p class="text-danger">Ошибка при загрузке суммаризации.</p>`;
+                });
+        });
+    });
+
+    // Модальное окно текущих метрик и исторических графиков
+    const metricsBtn = document.getElementById("showMetricsBtn");
+    if (metricsBtn) {
+        const metricsModal = new bootstrap.Modal(document.getElementById('metricsModal'));
+        metricsBtn.addEventListener("click", function() {
+            metricsModal.show();
+
+            const metricsData = {{ last_metrics|default:"[]"|safe }};
+            if (metricsData.length > 0) {
+                const labels = metricsData.map(m => m.query || '');
+                const chartConfigsExtended = [
+                    {id: 'coverageChart', label: 'Coverage', color: 'rgba(75, 192, 192, 1)', bgColor: 'rgba(75, 192, 192, 0.2)', key: 'coverage', max: 1},
+                    {id: 'termFreqChart', label: 'Term Frequency', color: 'rgba(255, 159, 64, 1)', bgColor: 'rgba(255, 159, 64, 0.2)', key: 'term_freq', max: Math.max(...metricsData.map(m => m.term_freq))},
+                    {id: 'diversityChart', label: 'Diversity', color: 'rgba(153, 102, 255, 1)', bgColor: 'rgba(153, 102, 255, 0.2)', key: 'diversity', max: 1},
+                    {id: 'precisionChart', label: 'Precision', color: 'rgba(54, 162, 235, 1)', bgColor: 'rgba(54, 162, 235, 0.2)', key: 'precision', max: 1},
+                    {id: 'recallChart', label: 'Recall', color: 'rgba(255, 99, 132, 1)', bgColor: 'rgba(255, 99, 132, 0.2)', key: 'recall', max: 1},
+                    {id: 'f1Chart', label: 'F1-score', color: 'rgba(255, 206, 86, 1)', bgColor: 'rgba(255, 206, 86, 0.2)', key: 'f1', max: 1}
+                ];
+
+                chartConfigsExtended.forEach(cfg => {
+                    const ctx = document.getElementById(cfg.id).getContext('2d');
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: cfg.label,
+                                data: metricsData.map(m => m[cfg.key] || 0),
+                                borderColor: cfg.color,
+                                backgroundColor: cfg.bgColor,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: { y: { beginAtZero: true, max: cfg.max } }
+                        }
+                    });
+                });
+            }
+        });
+    }
+
+    // Инициализация tooltip
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+      return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+});
+</script>
+{% endblock %}

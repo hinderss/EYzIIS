@@ -204,6 +204,7 @@
               <a class="nav-link" href="{% url 'corpus-search' %}">Корпус</a>
               <a class="nav-link" style="width: 280px;" href="{% url 'syntax_index' %}">Семантико-синтаксический_анализ</a>
               <a class="nav-link" href="{% url 'chat_index' %}">Чат</a>
+              <a class="nav-link" href="{% url 'search' %}">Поиск</a>
               <!-- <a class="nav-link disabled" aria-disabled="true">Disabled</a> -->
             </div>
         </div>
@@ -221,7 +222,7 @@
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="instructionModalLabel">Инструкция LexiGramm</h5>
+                    <h5 class="modal-title" id="instructionModalLabel">Инструкция LexiSearch</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
                 </div>
                 <div class="modal-body">
@@ -229,6 +230,12 @@
                     <ul class="nav nav-tabs mb-3" id="instructionTabs" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active" id="general-tab" data-bs-toggle="tab" data-bs-target="#general" type="button" role="tab">Общее</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="search-tab" data-bs-toggle="tab" data-bs-target="#search" type="button" role="tab">Поиск</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="metrics-tab" data-bs-toggle="tab" data-bs-target="#metrics" type="button" role="tab">Метрики</button>
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="corpus-tab" data-bs-toggle="tab" data-bs-target="#corpus" type="button" role="tab">Корпус</button>
@@ -248,6 +255,36 @@
                                 <li class="list-group-item">2. Навигация через верхнее меню</li>
                                 <li class="list-group-item">3. Работа с документами в карточках</li>
                             </ul>
+                        </div>
+
+                        <!-- Инструкция по поиску -->
+                        <div class="tab-pane fade" id="search" role="tabpanel">
+                            <h5>Поиск документов</h5>
+                            <ol class="list-group list-group-numbered mb-3">
+                                <li class="list-group-item">Введите поисковый запрос на английском языке.</li>
+                                <li class="list-group-item">Нажмите кнопку <strong>"Найти"</strong>.</li>
+                                <li class="list-group-item">Просмотрите список документов:
+                                    <ul>
+                                        <li>Заголовок с активной ссылкой на документ</li>
+                                        <li>Ключевые слова</li>
+                                        <li>Выдержка из текста с подсветкой совпадений</li>
+                                        <li>Индикатор релевантности (⭐ rank)</li>
+                                    </ul>
+                                </li>
+                                <li class="list-group-item">При необходимости откройте <strong>суммаризацию</strong>, чтобы быстро понять содержание документа.</li>
+                            </ol>
+                        </div>
+
+                        <!-- Инструкция по метрикам -->
+                        <div class="tab-pane fade" id="metrics" role="tabpanel">
+                            <h5>Анализ метрик поиска</h5>
+                            <p>LexiSearch позволяет оценивать качество поиска с помощью встроенных метрик:</p>
+                            <ul class="list-group list-group-flush mb-3">
+                                <li class="list-group-item"><strong>Coverage</strong> — доля документов, найденных системой относительно базы.</li>
+                                <li class="list-group-item"><strong>Term Frequency</strong> — насколько часто слова запроса встречаются в результатах.</li>
+                                <li class="list-group-item"><strong>Diversity</strong> — разнообразие найденных документов по содержанию.</li>
+                            </ul>
+                            <p>Откройте раздел 📊 <em>«Показать метрики»</em>, чтобы увидеть таблицу значений и графики истории запросов.</p>
                         </div>
 
                         <!-- Инструкция по корпусу -->
@@ -308,6 +345,7 @@
         </div>
     </div>
     {% endblock %}
+
     
     <div class="container">
         {% block content %}{% endblock %}

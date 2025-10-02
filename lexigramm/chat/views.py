@@ -1,11 +1,13 @@
 import json
 import uuid
 
+from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import UpdateView
+from langchain_community.chat_models import ChatOpenAI
 from langchain_community.llms.ollama import Ollama
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
@@ -18,8 +20,13 @@ from langchain.memory import ConversationBufferMemory
 from langchain.chains import ConversationChain
 
 user_sessions = {}
-
 active_sessions = {}
+
+llm = ChatOpenAI(
+    base_url=settings.GPT_URL,
+    api_key=settings.GPT_API_KEY,
+    model="gemini-2.0-flash-lite",
+)
 
 
 @csrf_exempt
@@ -30,7 +37,6 @@ def chat_api(request):
             user_message = data.get('prompt', '').strip()
             session_id = data.get('session_id')
 
-            llm = Ollama(model="gemma3:1b", temperature=0.7)
             prompt = ChatPromptTemplate.from_messages([
                 ("system", """
                 You are a concise English Literature assistant. Provide focused, brief answers while maintaining expertise.

@@ -1,0 +1,14 @@
+<h1>Search Results</h1>
+{% for result in results %}
+    <h2><a href="{{ result.document.url }}">{{ result.document.title }}</a></h2>
+    <p>Keywords: {{ result.document.keywords }}</p>
+    <p>Words found in query: {{ result.words_found }}</p>
+{% empty %}
+    <p>No documents found.</p>
+{% endfor %}
+
+{% if metrics_image %}
+    <h3>Metrics</h3>
+    <img src="data:image/png;base64,{{ metrics_image }}">
+{% endif %}
+<a href="{% url 'index' %}">Back</a>

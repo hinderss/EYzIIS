@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load bootstrap5 %}
+
+{% block title %}Поиск{% endblock %}
+
+{% block indexurl %}
+{% url 'corpus-search' %}
+{% endblock %}
+
+{% block buttons %}
+<div class="container-fluid">
+    {% block name %}{% endblock %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup" aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    
+    <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
+        {% block filebar %}{% endblock %}
+        <div class="navbar-nav ms-auto">
+            <div style="margin-left: 20px;">
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#staticBackdrop1">
+                    <a href="{% url 'search-add' %}" style="text-decoration: none; color: inherit;">
+                        Добавить
+                    </a>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
