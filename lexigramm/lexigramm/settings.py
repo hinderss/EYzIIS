@@ -156,3 +156,6 @@ CACHES = {
         }
     }
 }
+
+MEDIA_URL = "/uploads/"
+MEDIA_ROOT = BASE_DIR / "uploads"

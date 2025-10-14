@@ -15,6 +15,18 @@ from docx import Document
 from syntax.models import Word, Sentence
 
 
+from PyPDF2 import PdfReader
+
+
+def extract_text_from_pdf(file_path: str) -> str:
+    """Извлекает текст из PDF."""
+    text = ""
+    reader = PdfReader(file_path)
+    for page in reader.pages:
+        text += page.extract_text() or ""
+    return text
+
+
 def convert_doc_to_docx(doc_path):
     pythoncom.CoInitialize()
     word = win32.gencache.EnsureDispatch('Word.Application')

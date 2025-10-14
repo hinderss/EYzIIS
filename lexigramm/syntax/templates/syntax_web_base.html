@@ -38,14 +38,6 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <form method="post" action="{% url 'syntax_generate_wordform' %}">
-                    {% csrf_token %}
-                    {% bootstrap_form form %}
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
-                        <button type="submit" class="btn btn-primary">Сгенерировать</button>
-                    </div>
-                </form>
             </div>
         </div>
     </div>
@@ -60,13 +52,6 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <form method="post" action="{% url 'syntax_search_wordform' %}">
-                    {% csrf_token %}
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
-                        <button type="submit" class="btn btn-primary">Найти</button>
-                    </div>
-                </form>
             </div>
         </div>
     </div>
@@ -96,6 +81,9 @@
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="chat-tab" data-bs-toggle="tab" data-bs-target="#chat" type="button" role="tab">Чат</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="html-tab" data-bs-toggle="tab" data-bs-target="#html" type="button" role="tab">Определение языка</button>
                     </li>
                 </ul>
 
@@ -162,7 +150,7 @@
                         <p class="text-muted"><small>Доступные формы зависят от выбранной части речи.</small></p>
                     </div>
 
-                    <!-- Новая вкладка с инструкцией по чату -->
+                    <!-- Инструкция по чату -->
                     <div class="tab-pane fade" id="chat" role="tabpanel">
                         <h5>Работа с чатом</h5>
                         <div class="alert alert-info">
@@ -174,7 +162,7 @@
                                 <li><strong>Получение ответа</strong> - система автоматически обрабатывает ваш запрос и возвращает ответ</li>
                             </ol>
                         </div>
-                        
+
                         <div class="accordion" id="chatAccordion">
                             <div class="accordion-item">
                                 <h2 class="accordion-header">
@@ -214,6 +202,22 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Новая вкладка с инструкцией по определению языка -->
+                    <div class="tab-pane fade" id="html" role="tabpanel">
+                        <h5>Определение языка текста</h5>
+
+                        <div class="alert alert-info">
+                            <h6><i class="bi bi-translate"></i> Быстрый старт:</h6>
+                            <ol>
+                                <li>Загрузите PDF-документ через форму на главной странице</li>
+                                <li>Нажмите "Загрузить" для запуска анализа</li>
+                                <li>Перейдите в раздел результатов для просмотра определения языка</li>
+                            </ol>
+                        </div>
+
+                        <p class="text-muted">Система автоматически определит язык текста тремя разными методами и покажет детальные результаты с вероятностями.</p>
                     </div>
                 </div>
             </div>

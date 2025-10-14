@@ -1,0 +1,107 @@
+{% extends "syntax_web_base.html" %}
+{% block content %}
+<h2>Результаты анализа</h2>
+
+{{ results|json_script:"results-data" }}
+
+<div id="results-container">
+{% for result in results %}
+    <div class="file-result card mb-4 p-3">
+        <p><b>Файл:</b> {{ result.file }}</p>
+
+        <!-- 🔽 Кнопка скачивания -->
+        <p>
+            <a href="{{ result.file_url }}" class="btn btn-sm btn-success" download>
+                Скачать файл
+            </a>
+        </p>
+
+        <h3>Метод частотных слов:</h3>
+        <p><b>Определённый язык:</b> {{ result.predicted_word_method|title }}</p>
+        <table class="table table-striped">
+            <thead><tr><th>Язык</th><th>Вероятность</th></tr></thead>
+            <tbody>
+            {% for lang, prob in result.probabilities_word_method.items %}
+                <tr><td>{{ lang|title }}</td><td>{{ prob|floatformat:6 }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <h3>Метод коротких слов:</h3>
+        <p><b>Определённый язык:</b> {{ result.predicted_short_method|title }}</p>
+        <table class="table table-striped">
+            <thead><tr><th>Язык</th><th>Вероятность</th></tr></thead>
+            <tbody>
+            {% for lang, prob in result.probabilities_short_method.items %}
+                <tr><td>{{ lang|title }}</td><td>{{ prob|floatformat:6 }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <h3>Нейросетевой метод:</h3>
+        <p><b>Определённый язык:</b> {{ result.predicted_llm|title }}</p>
+        <table class="table table-striped">
+            <thead><tr><th>Язык</th><th>Вероятность</th></tr></thead>
+            <tbody>
+            {% for lang, prob in result.probabilities_llm.items %}
+                <tr><td>{{ lang|title }}</td><td>{{ prob|floatformat:6 }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endfor %}
+</div>
+
+<button class="btn btn-primary" id="download-all-json">Скачать все результаты JSON</button>
+<button class="btn btn-secondary" id="print-all-results">Распечатать все результаты</button>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const results = JSON.parse(document.getElementById("results-data").textContent);
+
+    // Скачать все результаты в один JSON
+    document.getElementById("download-all-json").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(results, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "all_results.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+
+    // Распечатать все результаты
+    document.getElementById("print-all-results").addEventListener("click", () => {
+        const printWindow = window.open("", "_blank");
+        printWindow.document.write("<html><head><title>Результаты анализа</title>");
+        printWindow.document.write("<style>table{border-collapse: collapse;} td, th{border:1px solid #000;padding:5px;} h2,h3{margin:5px 0;}</style>");
+        printWindow.document.write("</head><body>");
+        results.forEach(result => {
+            printWindow.document.write(`<h2>Файл: ${result.file}</h2>`);
+            printWindow.document.write(`<p><a href="${result.file_url}" target="_blank">Скачать файл</a></p>`);
+
+            ["word", "short", "llm"].forEach(method => {
+                const predicted = result[`predicted_${method}_method`] || result[`predicted_${method}`];
+                const probabilities = result[`probabilities_${method}_method`] || result[`probabilities_${method}`];
+
+                printWindow.document.write(`<h3>${method.toUpperCase()}:</h3>`);
+                printWindow.document.write(`<p>Определённый язык: ${predicted}</p>`);
+                printWindow.document.write("<table><thead><tr><th>Язык</th><th>Вероятность</th></tr></thead><tbody>");
+                for (const [lang, prob] of Object.entries(probabilities)) {
+                    printWindow.document.write(`<tr><td>${lang}</td><td>${prob.toFixed(6)}</td></tr>`);
+                }
+                printWindow.document.write("</tbody></table>");
+            });
+
+            printWindow.document.write("<hr>");
+        });
+        printWindow.document.write("</body></html>");
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+    });
+});
+</script>
+{% endblock %}

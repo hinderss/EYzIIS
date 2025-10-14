@@ -1,203 +1,162 @@
-from django.db.models.functions import Lower
-from django.http import JsonResponse
-from django.shortcuts import render, redirect, get_object_or_404
-from django.urls import reverse, reverse_lazy
-from django.views.decorators.http import require_POST
-from django.views.generic import UpdateView
+import math
+import os
+import re
+import json
+from collections import Counter
+from django.shortcuts import render, redirect
+from django.urls import reverse
+from django.conf import settings
+from syntax.models import UploadedFile
+from syntax.forms import SearchForm
+from syntax.utils import extract_text_from_pdf
 
-from syntax.forms import WordForm, SearchForm
-from syntax.models import UploadedFile, Word
-from syntax.utils import extract_text_from_docx, extract_text_with_styles, analyze_text
-from alalyzer import analyzer
+from langchain.chat_models import ChatOpenAI
+from langchain.prompts import ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
+
+# --- Константы ---
+LANGUAGES = ["english", "spanish"]
+TRAINING_DIR = settings.BASE_DIR / "syntax" / "training_sets"
+PROFILES_DIR = settings.BASE_DIR / "syntax" / "profiles"
+
+# --- LLM ---
+llm = ChatOpenAI(
+    base_url=settings.GPT_URL,
+    api_key=settings.GPT_API_KEY,
+    model="gemini-2.0-flash-lite",
+    temperature=0.1,
+    max_tokens=500,
+    timeout=30
+)
+
+
+def preprocess_text(text: str) -> list[str]:
+    return re.findall(r"[a-zA-Záéíóúñü]+", text.lower())
+
+
+def build_profile_word_frequency(text: str, top_n=300) -> dict:
+    words = preprocess_text(text)
+    freq = Counter(words)
+    most_common = dict(freq.most_common(top_n))
+    total = sum(most_common.values())
+    return {word: count / total for word, count in most_common.items()}
+
+
+def build_profile_short_words(text: str, min_len=2, max_len=5, min_freq=3) -> dict:
+    words = preprocess_text(text)
+    filtered_words = [w for w in words if min_len <= len(w) <= max_len]
+    freq = Counter(filtered_words)
+    selected = {w: c for w, c in freq.items() if c >= min_freq}
+    total = sum(selected.values())
+    if total == 0:
+        return {}
+    return {w: count / total for w, count in selected.items()}
+
+
+def probability_language_word_frequency(doc_text: str, lang_profile: dict, min_prob=1e-6) -> float:
+    words = preprocess_text(doc_text)
+    log_prob = 0.0
+    for w in words:
+        log_prob += math.log(lang_profile.get(w, min_prob))
+    return log_prob
+
+
+def probability_language_short_words(doc_text: str, lang_profile: dict, min_prob=1e-6) -> float:
+    words = preprocess_text(doc_text)
+    log_prob = 0.0
+    for w in words:
+        log_prob += math.log(lang_profile.get(w, min_prob))
+    return log_prob
+
+
+def load_language_profiles(method="word") -> dict[str, dict]:
+    profiles = {}
+    for lang in LANGUAGES:
+        filename = f"{lang}_{method}.json"
+        path = os.path.join(PROFILES_DIR, filename)
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                profiles[lang] = json.load(f)
+    return profiles
+
+
+# --- Нейросетевой метод ---
+def predict_language_llm(text_sample: str) -> dict:
+    system_template = """
+    Ты языковой классификатор. 
+    Получаешь текст на английском или испанском языке. Установи вероятность 1 или 0.
+    Ответь строго в JSON формате:
+    {{
+        "predicted": "<название языка>",
+        "probabilities": {{
+            "english": <число 1.0 или 0.0>,
+            "spanish": <число 1.0 или 0.0>
+        }}
+    }}
+    """
+    system_message = SystemMessagePromptTemplate.from_template(system_template)
+    human_template = "Текст: {text}"
+    human_message = HumanMessagePromptTemplate.from_template(human_template)
+    prompt = ChatPromptTemplate.from_messages([system_message, human_message])
+
+    response = llm.predict_messages(prompt.format_messages(text=text_sample))
+    try:
+        return json.loads(response.content.replace("```json", "").replace("```", ""))
+    except Exception:
+        return {"predicted": "unknown", "probabilities": {"english": 0.5, "spanish": 0.5}}
 
 
 def index(request):
     if not request.session.session_key:
         request.session.create()
     files = UploadedFile.objects.filter(session_key=request.session.session_key).order_by("-uploaded_at")
-    return render(
-        request,
-        "syntax_index.html",
-        {"files": files, "form": WordForm(), "search": SearchForm()}
-    )
+    return render(request, "syntax_index.html", {"files": files, "search": SearchForm()})
 
 
 def upload(request):
-    if request.method == 'POST' and request.FILES.get('document'):
-        uploaded_file = request.FILES['document']
-        file_instance = UploadedFile.objects.create(
-            name=uploaded_file.name,
-            file=uploaded_file,
-            session_key=request.session.session_key
-        )
-        return redirect("syntax_analyze_list", file_id=file_instance.id)
-    return redirect(reverse('syntax_index'))
+    if request.method == "POST" and request.FILES.getlist("documents"):
+        uploaded_files = request.FILES.getlist("documents")
+        results = []
 
+        language_profiles_word = load_language_profiles(method="word")
+        language_profiles_short = load_language_profiles(method="short")
 
-def analyze_list(request, file_id):
-    if not request.session.session_key:
-        request.session.create()
+        for uploaded_file in uploaded_files:
+            file_instance = UploadedFile.objects.create(
+                name=uploaded_file.name,
+                file=uploaded_file,
+                session_key=request.session.session_key
+            )
 
-    file = get_object_or_404(UploadedFile, id=file_id, session_key=request.session.session_key)
-    text = extract_text_from_docx(file.file.path)
-    # words = Word.objects.filter(file=file)
-    # if not words:
-    sentences = analyze_text(text, file)
+            text = extract_text_from_pdf(file_instance.file.path)
 
-    return render(
-        request,
-        "syntax.html",
-        {
-            # "words": words,
-            "file": file,
-            "sentences": sentences,
-            "form": WordForm(),
-            "search": SearchForm(),
-        }
-    )
+            text_sample = " ".join(text.split()[:200])
 
+            prob_word = {lang: probability_language_word_frequency(text, prof)
+                         for lang, prof in language_profiles_word.items()}
+            predicted_lang_word = max(prob_word, key=prob_word.get)
+            prob_word_per = {lang: 1 - (prof / sum(prob_word.values())) for lang, prof in prob_word.items()}
 
-def word_detail_api(_, pk):
-    try:
-        word = Word.objects.get(pk=pk)
-        data = {
-            'id': str(word.id),
-            'word': word.word.lower(),
-            'lemma': word.lemma,
-            'pos': word.part_of_speech,
-            'tag': word.tag_explained,
-            'dep': word.dep_explained,
-            'sense': word.sense,
-            'definition': word.definition,
-            'lexical_category': word.lexical_category,
-            'synonyms': word.synonyms,
-            'antonyms': word.antonyms,
-            'hypernyms': word.hypernyms,
-            'hyponyms': word.hyponyms,
-            'holonyms': word.holonyms,
-            'meronyms': word.meronyms,
-            'entailments': word.entailments,
-            'causes': word.causes,
-            'path_similarity': word.path_similarity,
-            'depth': word.depth,
-            'concept_hierarchy': word.concept_hierarchy,
-            'semantics': word.semantics,
-            'possible': word.possible,
-            'sentence_id': str(word.sentence.id) if word.sentence else None,
-            'file_id': str(word.file.id) if word.file else None,
-            'edit_url': reverse('syntax-word-edit', kwargs={'pk': word.id}),
-        }
-        return JsonResponse(data)
-    except Word.DoesNotExist:
-        return JsonResponse({'error': 'Word not found'}, status=404)
+            prob_short = {lang: probability_language_short_words(text, prof)
+                          for lang, prof in language_profiles_short.items()}
+            predicted_lang_short = max(prob_short, key=prob_short.get)
+            prob_short_per = {lang: 1 - (prof / sum(prob_short.values())) for lang, prof in prob_short.items()}
 
+            llm_result = predict_language_llm(text_sample)
 
-def words_view(request, words, template="words.html", **kwargs):
-    return render(
-        request,
-        template,
-        {
-            "words": words,
-            "form": WordForm(),
-            "search": SearchForm(),
-            **kwargs,
-        }
-    )
+            results.append({
+                "file": uploaded_file.name,
+                "file_url": file_instance.file.url,
+                "text": text,
+                "predicted_word_method": predicted_lang_word,
+                "probabilities_word_method": prob_word_per,
+                "probabilities_word_method_distance": prob_word,
+                "predicted_short_method": predicted_lang_short,
+                "probabilities_short_method": prob_short_per,
+                "probabilities_short_method_distance": prob_short,
+                "predicted_llm": llm_result.get("predicted"),
+                "probabilities_llm": llm_result.get("probabilities"),
+            })
 
+        return render(request, "syntax_result.html", {"results": results})
 
-def generate(request, word_id):
-    if not request.session.session_key:
-        request.session.create()
-
-    word = get_object_or_404(Word, id=word_id)
-    return render(
-        request,
-        "syntax_generate.html",
-        {"word": word, "form": WordForm(), "search": SearchForm()}
-    )
-
-
-def document_view(request, file_id):
-    if not request.session.session_key:
-        request.session.create()
-    file = get_object_or_404(UploadedFile, id=file_id, session_key=request.session.session_key)
-    if not file:
-        return render(request, "syntax_document_view.html", {"file": file, "document_words": []})
-    text = extract_text_with_styles(file.file)
-    return render(
-        request,
-        "syntax_document_view.html",
-        {
-            "file": file,
-            "document_text": text,
-            "form": WordForm(),
-            "search": SearchForm()
-        }
-    )
-
-
-def generate_wordform(request):
-    if request.method == "POST":
-        form = WordForm(request.POST)
-        if form.is_valid():
-            word_base = form.cleaned_data["word_base"]
-            part_of_speech = form.cleaned_data["part_of_speech"]
-            feature = form.cleaned_data["feature"]
-            word = Word.objects.filter(lemma=word_base, pos=part_of_speech, tag=feature).first()
-            if not word:
-                inflect = analyzer.get_inflected_form(word_base, feature, part_of_speech)
-                lexeme = analyzer.analyze(inflect)
-
-                word = Word.objects.create(
-                    word=inflect,
-                    lemma=lexeme.lemma,
-                    pos=lexeme.pos,
-                    tag=lexeme.tag,
-                    suffixes=[{
-                        "inflection": inflection,
-                        "suffix": suffix,
-                        "tag": tag,
-                        "explained": analyzer.explain_tag(tag),
-                    } for inflection, suffix, tag in lexeme.possible_suffixes],
-                )
-            return redirect("syntax_generate", word.id)
-        return redirect("syntax_index")
-
-
-def search_wordform(request):
-    words = Word.objects.all()
-    if request.method == "POST":
-        form = SearchForm(request.POST)
-        if form.is_valid():
-            query = form.cleaned_data["query"]
-            pos = form.cleaned_data["pos"]
-            tag = form.cleaned_data["tag"]
-
-            if query:
-                words = words.filter(lemma__icontains=query)
-            if pos:
-                words = words.filter(pos=pos)
-            if tag:
-                words = words.filter(tag=tag)
-            words = words.distinct().order_by(Lower("lemma"))
-            words = {word.lemma: word for word in words}.values()
-            return words_view(request, words, template="syntax_search.html", name=f"{query}, {pos}, {tag}")
-    return redirect("syntax_index")
-
-
-@require_POST
-def delete_word(request, word_id):
-    if not request.session.session_key:
-        request.session.create()
-
-    word = get_object_or_404(Word, id=word_id)
-    file_id = word.file.id
-    word.delete()
-    return redirect("syntax_analyze_list", file_id=file_id)
-
-
-class WordUpdateView(UpdateView):
-    model = Word
-    form_class = WordForm
-    template_name = 'syntax_word_edit.html'
-    success_url = reverse_lazy('syntax_index')
+    return redirect(reverse("syntax_index"))

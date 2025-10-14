@@ -12,18 +12,19 @@
 <div class="card text-center">
     <div class="card-body">
         <h5 class="card-title"><img src="{% static 'icons/bootstrap-logo.svg' %}" alt="Logo" width="30" height="24" class="d-inline-block align-text-top">LexiGramm</h5>
-        <p class="card-text">Данное приложение представляет собой инструмент для синтаксического<br>анализа текстов естественного языка.</p>
+        <p class="card-text">Данное приложение представляет собой инструмент для автоматического распознавания языка текста.</p>
         <a href="#upload" class="btn btn-primary">Начать работу</a>
     </div>
 </div>
 <br>
 
 <div class="card p-4" id="upload">
-    <h4 class="mb-3">Загрузите .doc .docx документ</h4>
+    <h4 class="mb-3">Загрузите .pdf документ</h4>
     <form action="{% url 'syntax_upload' %}" method="POST" enctype="multipart/form-data">
         {% csrf_token %}
         <div class="mb-3">
-            <input type="file" name="document" class="form-control" accept=".doc,.docx" required>
+            <input type="file" name="documents" class="form-control" accept=".pdf" multiple required>
+            <small class="form-text text-muted">Можно выбрать несколько файлов одновременно.</small>
         </div>
         <button type="submit" class="btn btn-primary">Загрузить</button>
     </form>
@@ -41,7 +42,6 @@
                         <strong>{{ file.name }}</strong><br>
                         <small class="text-muted">Загружен: {{ file.uploaded_at }}</small>
                     </div>
-                    <a href="{% url 'syntax_analyze_list' file.id %}" class="btn btn-sm btn-outline-primary">Посмотреть</a>
                 </div>
             </li>
         {% endfor %}
